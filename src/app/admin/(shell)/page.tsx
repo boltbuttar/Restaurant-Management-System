@@ -1,0 +1,96 @@
+import type { Metadata } from "next";
+import { streamed } from "@/components/admin/page-skeleton";
+import Link from "next/link";
+import { Card, PageHeader } from "@/components/ui";
+import { can, requireStaff } from "@/server/auth";
+import { getCategories, getItemList, getModifierGroups, getSchedules } from "@/server/queries/menu";
+
+export const metadata: Metadata = { title: "Overview" };
+
+/**
+ * Phase 1 overview: menu health. Today's orders, revenue, reservations and
+ * top sellers arrive with ordering (Phase 2-3) and reports (Phase 6).
+ */
+async function OverviewPage({ searchParams }: PageProps<"/admin">) {
+  const staff = await requireStaff();
+  const [{ denied }, categories, items, groups, schedules] = await Promise.all([
+    searchParams,
+    getCategories(staff.locationId),
+    getItemList(staff.locationId),
+    getModifierGroups(staff.locationId),
+    getSchedules(staff.locationId),
+  ]);
+  const soldOut = items.filter((i) => !i.is_available);
+  const noPhoto = items.filter((i) => !i.image_path).length;
+
+  return (
+    <>
+      <PageHeader title={`Hi, ${staff.displayName.split(" ")[0]}`} description="Here's how the menu looks right now." />
+      {denied && (
+        <p role="alert" className="mb-6 rounded-lg bg-warn/10 px-4 py-3 text-sm text-warn">
+          Your role doesn&apos;t have access to that page.
+        </p>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label="Menu items" value={items.length} href="/admin/menu" />
+        <Stat label="Sold out" value={soldOut.length} href="/admin/menu" tone={soldOut.length ? "warn" : undefined} />
+        <Stat label="Categories" value={categories.length} href={can.editMenu(staff) ? "/admin/menu/categories" : undefined} />
+        <Stat label="Active schedules" value={schedules.filter((s) => s.is_active).length} href={can.editMenu(staff) ? "/admin/menu/schedules" : undefined} />
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Card title="Sold out right now">
+          {soldOut.length === 0 ? (
+            <p className="text-sm text-smoke">Everything is available.</p>
+          ) : (
+            <ul className="space-y-1 text-sm">
+              {soldOut.slice(0, 10).map((i) => (
+                <li key={i.id}>{i.name}</li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        {can.editMenu(staff) && (
+          <Card title="Menu checklist">
+            <ul className="space-y-2 text-sm">
+              <Check done={noPhoto === 0}>
+                {noPhoto === 0 ? "Every item has a photo" : `${noPhoto} item${noPhoto === 1 ? "" : "s"} without a photo (photos sell)`}
+              </Check>
+              <Check done={groups.length > 0}>Modifier groups set up ({groups.length})</Check>
+              <Check done={items.some((i) => i.dietary_tags.length > 0)}>Dietary tags added</Check>
+            </ul>
+          </Card>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Stat({ label, value, href, tone }: { label: string; value: number; href?: string; tone?: "warn" }) {
+  const body = (
+    <>
+      <p className="text-sm text-smoke">{label}</p>
+      <p className={`tabular mt-1 text-3xl font-semibold ${tone === "warn" ? "text-warn" : ""}`}>{value}</p>
+    </>
+  );
+  const cls = "block rounded-xl border border-line bg-paper p-5";
+  return href ? (
+    <Link href={href} className={`${cls} hover:border-ash`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}
+
+function Check({ done, children }: { done: boolean; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-2">
+      <span aria-hidden className={done ? "text-ok" : "text-smoke"}>{done ? "✓" : "○"}</span>
+      <span className="sr-only">{done ? "Done:" : "To do:"}</span>
+      {children}
+    </li>
+  );
+}
+
+export default streamed(OverviewPage);
