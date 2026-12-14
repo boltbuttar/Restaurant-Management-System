@@ -19,6 +19,10 @@ type Table<Row, Required extends keyof Row> = {
 };
 
 export type StaffRole = "owner" | "manager" | "chef" | "waiter" | "cashier";
+export type OrderType = "pickup" | "dine_in" | "delivery";
+export type OrderStatus = "received" | "accepted" | "preparing" | "ready" | "picked_up" | "served" | "cancelled";
+export type PaymentMethod = "card" | "counter";
+export type PaymentStatus = "unpaid" | "pending" | "paid" | "failed" | "refunded" | "partially_refunded";
 
 export type Database = {
   __InternalSupabase: { PostgrestVersion: "13" };
@@ -147,6 +151,73 @@ export type Database = {
         { schedule_id: string; item_id: string; price_cents: number },
         "schedule_id" | "item_id" | "price_cents"
       >;
+      customers: Table<
+        {
+          id: string;
+          location_id: string;
+          name: string;
+          email: string;
+          phone: string | null;
+          marketing_opt_in: boolean;
+          order_count: number;
+          last_order_at: string | null;
+        } & Timestamps,
+        "location_id" | "name" | "email"
+      >;
+      orders: Table<
+        {
+          id: string;
+          location_id: string;
+          business_date: string;
+          order_number: number;
+          type: OrderType;
+          status: OrderStatus;
+          customer_id: string | null;
+          customer_name: string;
+          customer_email: string;
+          customer_phone: string | null;
+          pickup_at: string;
+          is_asap: boolean;
+          notes: string | null;
+          subtotal_cents: number;
+          discount_cents: number;
+          service_charge_cents: number;
+          tax_cents: number;
+          tip_cents: number;
+          total_cents: number;
+          payment_method: PaymentMethod;
+          payment_status: PaymentStatus;
+          stripe_payment_intent_id: string | null;
+          tracking_token_hash: string;
+          accepted_at: string | null;
+          preparing_at: string | null;
+          ready_at: string | null;
+          completed_at: string | null;
+          cancelled_at: string | null;
+          cancel_reason: string | null;
+        } & Timestamps,
+        "location_id" | "business_date" | "order_number" | "customer_name" | "customer_email" | "pickup_at" |
+        "subtotal_cents" | "total_cents" | "payment_method" | "payment_status" | "tracking_token_hash"
+      >;
+      order_items: Table<
+        {
+          id: string;
+          order_id: string;
+          menu_item_id: string | null;
+          name: string;
+          unit_price_cents: number;
+          quantity: number;
+          line_total_cents: number;
+          modifiers: Json;
+          notes: string | null;
+          prep_station: string;
+          tax_exempt: boolean;
+          kitchen_status: "queued" | "preparing" | "ready";
+          sort: number;
+        },
+        "order_id" | "name" | "unit_price_cents" | "quantity" | "line_total_cents"
+      >;
+      stripe_events: Table<{ event_id: string; type: string; processed_at: string }, "event_id" | "type">;
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -164,8 +235,21 @@ export type Database = {
       import_menu_items: { Args: { p_location_id: string; p_rows: Json }; Returns: Json };
       rate_limit_hit: { Args: { p_key: string; p_limit: number; p_window_seconds: number }; Returns: boolean };
       rate_limit_cleanup: { Args: Record<string, never>; Returns: undefined };
+      place_order: {
+        Args: { p_location: string; p_order: Json; p_items: Json; p_token_hash: string };
+        Returns: { order_id: string; order_number: number }[];
+      };
+      mark_order_paid: { Args: { p_payment_intent: string; p_amount_cents: number }; Returns: boolean };
+      mark_order_payment_failed: { Args: { p_payment_intent: string }; Returns: boolean };
+      get_order_tracking: { Args: { p_token: string }; Returns: Json };
     };
-    Enums: { staff_role: StaffRole };
+    Enums: {
+      staff_role: StaffRole;
+      order_type: OrderType;
+      order_status: OrderStatus;
+      payment_method: PaymentMethod;
+      payment_status: PaymentStatus;
+    };
     CompositeTypes: { [_ in never]: never };
   };
 };

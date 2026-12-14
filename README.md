@@ -2,8 +2,8 @@
 
 A restaurant platform for the US market: an SEO-friendly customer website, a Shopify-style admin, and live kitchen and pickup screens. The demo restaurant is the fictional **Lumen Kitchen** in Austin, TX.
 
-> **Status: Phase 1 of 6 is done (foundation, staff auth, menu management).**
-> Ordering, the customer site, the KDS, reservations, QR ordering and reports are **not built yet**. See [docs/01-architecture.md](docs/01-architecture.md) §5 for the phase plan and [docs/02-design-direction.md](docs/02-design-direction.md) for the design.
+> **Status: Phases 1–2 of 6 are done** (staff auth + menu management; customer website + online pickup ordering).
+> The KDS, live order updates, reservations, QR ordering and reports are **not built yet**. See [docs/01-architecture.md](docs/01-architecture.md) §5 for the phase plan and [docs/02-design-direction.md](docs/02-design-direction.md) for the design.
 
 ## What Phase 1 includes
 
@@ -13,7 +13,28 @@ A restaurant platform for the US market: an SEO-friendly customer website, a Sho
 | Auth | Invite-only staff accounts (Supabase Auth). Roles: Owner, Manager, Chef, Waiter, Cashier. **TOTP two-step verification is required for Owner and Manager**, enforced in the database. Password reset. Deactivated staff are locked out at once |
 | Menu admin | Item list with search and filters, inline sold-out toggle, **bulk actions** (availability, move, % price change with rounding, delete), drag-to-reorder. Item editor with photo upload, allergens (9 major US allergens), dietary tags, calories, prep station, tax-exempt flag, and an ordered list of modifier groups. Categories (reorder, hide, daily time windows). Modifier groups and options. Happy-hour / time-based prices. **CSV export and import** (dry run first, then one transaction) |
 | Staff admin | Invite by email, change roles, remove or restore access |
-| Tests | 28 unit tests (money, slugs, schedules incl. DST and overnight windows, pricing, CSV, redirect guard) and 26 database tests (RLS role matrix, MFA rule, constraints, every RPC, audit trail) |
+| Tests (Phase 1) | 28 unit tests (money, slugs, schedules incl. DST and overnight windows, pricing, CSV, redirect guard) and 26 database tests (RLS role matrix, MFA rule, constraints, every RPC, audit trail) |
+
+## What Phase 2 includes
+
+| Area | Built |
+|---|---|
+| Customer site | Home (hero, favorites, happy hour, hours, directions), full menu with sticky category bar, one page per dish, live "Open now" status. GSAP motion (off with reduced motion). Cached pages refreshed instantly by admin edits |
+| SEO | JSON-LD `Restaurant`, `Menu`/`MenuSection`/`MenuItem` with offers, `BreadcrumbList`; per-page metadata and canonicals; `sitemap.xml`, `robots.txt` |
+| Ordering | Bag (stored in the browser), item sheet with modifiers and required choices, checkout with ASAP or scheduled pickup inside opening hours, US sales tax, optional service charge, tips (card only) |
+| Payments | Stripe Payment Element (card, Apple Pay, Google Pay) or pay at the counter. Webhook is the source of truth for "paid", idempotent by event id. Works without Stripe keys (counter only) |
+| After ordering | Daily order numbers (#1, #2…), confirmation email via Resend (logged when not configured), private tracking page that refreshes itself |
+| Security | Server recomputes every price from the database; orders can only be inserted by the server (service-role function); the browser's total must match or checkout stops; tracking tokens are 128-bit with only a hash stored; checkout is rate-limited |
+| Tests | +21 unit tests (tax, tips, happy-hour pricing, selection errors, opening hours, overnight shifts, pickup slots) and +8 database tests (order numbers, permissions, totals checks, paid-once, webhook dedupe, tracking privacy) |
+
+### Payments setup (optional)
+
+1. In the Stripe dashboard (test mode), copy the publishable and secret keys into `.env.local`.
+2. Locally: `stripe listen --forward-to localhost:3000/api/stripe/webhook` and copy the `whsec_…` it prints into `STRIPE_WEBHOOK_SECRET`. (Even without it, the order page confirms the payment with Stripe when the guest returns.)
+3. In production: add a webhook endpoint `https://YOUR-SITE/api/stripe/webhook` for `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled`.
+4. Test card: `4242 4242 4242 4242`, any future date, any CVC.
+
+Online ordering settings live in the location's `settings` JSON: `onlineOrdering` (true/false), `pickupLeadMinutes` (default 20), `slotIntervalMinutes` (15), `pickupHorizonHours` (24). An admin screen for these comes in Phase 6.
 
 ## Stack
 
@@ -125,4 +146,7 @@ See [docs/01-architecture.md §8](docs/01-architecture.md). The important ones:
 - Photos uploaded and then discarded without saving the item stay in Storage (small cost, no harm). A cleanup job is planned.
 - Combos are items with "choose a side / drink" modifier groups. There is no separate combo pricing engine yet.
 - `src/types/database.ts` is hand-written in the generated format until a project is linked (`npm run db:types`).
-- The public website is a placeholder until Phase 2.
+- Card orders whose payment is abandoned stay "pending" (never shown to the kitchen); a cleanup job comes with Phase 3.
+- The tracking page refreshes every 15 seconds; push updates via Supabase Realtime come in Phase 3.
+- Seeded dishes have no photos; upload them in the admin and the site picks them up.
+- Security headers (CSP, HSTS) are planned for Phase 6.

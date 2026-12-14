@@ -66,7 +66,7 @@ export async function withClaims<T>(
   try {
     await client.query("begin");
     if (setup) await setup(client);
-    const role = claims ? "authenticated" : "anon";
+    const role = claims ? (claims.role ?? "authenticated") : "anon";
     await client.query(`set local role ${role}`);
     await client.query("select set_config('request.jwt.claims', $1, true)", [
       JSON.stringify(claims ? { role, ...claims } : { role: "anon" }),
