@@ -77,7 +77,7 @@ describe("slots", () => {
 });
 
 describe("states", () => {
-  const b = (o: Partial<FloorBooking>): FloorBooking => ({ id: "1", status: "confirmed", guest_name: "A", party_size: 2, starts_at: at(18), ends_at: at(19, 30), seated_at: null, notes: null, staff_notes: null, ...o });
+  const b = (o: Partial<FloorBooking>): FloorBooking => ({ id: "1", status: "confirmed", source: "web", bill: { orders: 0, total_cents: 0, due_cents: 0, cooking: 0, ready: 0 }, guest_name: "A", party_size: 2, starts_at: at(18), ends_at: at(19, 30), seated_at: null, notes: null, staff_notes: null, ...o });
   it("derives Reserved from the next booking", () => {
     const t = { status: "available" as const, bookings: [b({})] };
     expect(floorState(t, new Date(at(16))).state).toBe("available");

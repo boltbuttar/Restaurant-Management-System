@@ -71,3 +71,30 @@ export async function getFloor(locationId: string): Promise<FloorTable[]> {
   if (error) throw error;
   return (data ?? []) as unknown as FloorTable[];
 }
+
+/** Parties waiting right now. Entries older than 12 hours were forgotten. */
+export async function getWaitlist(locationId: string) {
+  const { data, error } = await (await createClient())
+    .from("waitlist_entries")
+    .select("id, guest_name, guest_phone, guest_email, party_size, quoted_minutes, notes, status, is_online, notified_at, created_at")
+    .eq("location_id", locationId)
+    .in("status", ["waiting", "notified"])
+    .gt("created_at", new Date(Date.now() - 12 * 3_600_000).toISOString())
+    .order("created_at");
+  if (error) throw error;
+  return data;
+}
+export type WaitlistRow = Awaited<ReturnType<typeof getWaitlist>>[number];
+
+/** A visit's orders with their items, oldest first. Unpaid card orders aren't real yet. */
+export async function getVisitOrders(visitId: string) {
+  const db = await createClient();
+  const { data: rows, error } = await db.from("orders").select("*").eq("reservation_id", visitId).order("created_at");
+  if (error) throw error;
+  const orders = rows.filter((o) => o.payment_method === "counter" || !["pending", "failed"].includes(o.payment_status));
+  if (!orders.length) return [];
+  const { data: items, error: itemError } = await db.from("order_items").select("*").in("order_id", orders.map((o) => o.id)).order("sort");
+  if (itemError) throw itemError;
+  return orders.map((o) => ({ ...o, items: items.filter((i) => i.order_id === o.id) }));
+}
+export type VisitOrderRow = Awaited<ReturnType<typeof getVisitOrders>>[number];

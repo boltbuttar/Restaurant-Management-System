@@ -1,10 +1,10 @@
 /** Reservation and table states for the UI. The database enforces the same rules (set_reservation_status). */
-import type { ReservationStatus, StaffRole, TableStatus } from "@/types/database";
+import type { ReservationSource, ReservationStatus, StaffRole, TableStatus } from "@/types/database";
 
 const NEXT: Record<ReservationStatus, readonly ReservationStatus[]> = {
   pending: ["confirmed", "cancelled"],
   confirmed: ["seated", "cancelled", "no_show"],
-  seated: ["completed", "confirmed"],
+  seated: ["completed", "confirmed", "cancelled"], // confirmed undoes seating; cancelled does it for walk-ins
   completed: [],
   cancelled: [],
   no_show: ["confirmed"],
@@ -17,9 +17,13 @@ export const isOpenReservation = (s: ReservationStatus) => s === "pending" || s 
 /** Chefs don't see guest contact details. */
 export const FRONT_ROLES: readonly StaffRole[] = ["owner", "manager", "waiter", "cashier"];
 
+/** What a seated party has ordered (or pre-ordered). */
+export type Bill = { orders: number; total_cents: number; due_cents: number; cooking: number; ready: number };
+
 export type FloorBooking = {
   id: string;
   status: ReservationStatus;
+  source: ReservationSource;
   guest_name: string;
   party_size: number;
   starts_at: string;
@@ -27,6 +31,7 @@ export type FloorBooking = {
   seated_at: string | null;
   notes: string | null;
   staff_notes: string | null;
+  bill: Bill;
 };
 export type FloorTable = {
   id: string;

@@ -67,9 +67,7 @@ erDiagram
   customers ||--o{ orders : places
   reservations ||--o{ reservation_tables : assigned
   dining_tables ||--o{ reservation_tables : held_by
-  dining_tables ||--o{ table_sessions : seats
-  reservations |o--o| table_sessions : "becomes"
-  table_sessions ||--o{ orders : "dine-in orders"
+  reservations |o--o{ orders : "dine-in orders and pre-orders"
   orders ||--o{ order_items : contains
   orders ||--o{ order_status_events : audit
   orders ||--o{ payments : paid_by
@@ -99,15 +97,15 @@ erDiagram
 - `schedule_prices`: schedule_id, item_id, price_cents. During an active schedule this price overrides the base price.
 
 **Floor and reservations**
-- `dining_tables`: location_id, label, area, seats_min, seats_max, shape, x, y, w, h, rotation (floor editor), `status` enum (`available`, `occupied`, `needs_cleaning`; "reserved" is derived from the next booking so it can't go stale). Phase 5 adds `qr_token` (rotatable).
-- `reservations`: location_id, customer_id, party_size, starts_at, ends_at, `status` enum (`pending`, `confirmed`, `seated`, `completed`, `cancelled`, `no_show`), `manage_token_hash`, notes, source (`web`, `phone`, `walk_in`). The optional pre-order link moves to Phase 5 with dine-in ordering.
+- `dining_tables`: location_id, label, area, seats_min, seats_max, shape, x, y, w, h, rotation (floor editor), `status` enum (`available`, `occupied`, `needs_cleaning`; "reserved" is derived from the next booking so it can't go stale). `qr_token` (rotatable) is the table's permanent QR code.
+- `reservations`: location_id, customer_id, party_size, starts_at, ends_at, `status` enum (`pending`, `confirmed`, `seated`, `completed`, `cancelled`, `no_show`), `manage_token_hash`, notes, source (`web`, `phone`, `walk_in`). A row with status `seated` is a **visit**; walk-ins get one too (`source = walk_in`).
 - `reservation_tables`: reservation_id, table_id, `during tstzrange`, `is_active bool`.
   **`EXCLUDE USING gist (table_id WITH =, during WITH &&) WHERE (is_active)`**: Postgres itself refuses an overlapping booking, so a double booking is impossible even under concurrent requests.
-- `table_sessions`: table_id, party_size, opened_at, closed_at, reservation_id (nullable = walk-in), server_id. A **partial unique index** allows one open session per table. The QR link resolves `qr_token`, then the open session.
-- `waitlist_entries`: location_id, name, phone, party_size, quoted_minutes, `status` (`waiting`, `notified`, `seated`, `left`), position.
+- Visits (Phase 5, replaces the planned `table_sessions` table): a seated party is its reservation row, so walk-ins get the same overlap protection as bookings. `reservation_tables.is_seated` with a **partial unique index** allows one seated party per table. The QR link resolves `qr_token`, then the seated party. `orders.reservation_id` links the bill; `orders.is_held` marks pre-ordered food until the guests sit down.
+- `waitlist_entries`: location_id, guest_name, guest_phone, guest_email, party_size, quoted_minutes, `status` (`waiting`, `notified`, `seated`, `left`), `token_hash` (guest's live status page), reservation_id once seated. Order in line is `created_at`.
 
 **Orders and payments**
-- `orders`: location_id, `order_number` (short daily number like **#142**, from `daily_counters`), `type` (`dine_in`, `pickup`, `delivery`), `status` enum (`received`, `accepted`, `preparing`, `ready`, `picked_up`, `served`, `cancelled`), customer_id, table_session_id, pickup_at, subtotal/discount/tax/service_charge/tip/total `_cents`, `payment_method` (`card`, `counter`), `payment_status` (`unpaid`, `pending`, `paid`, `refunded`, `partially_refunded`), `stripe_payment_intent_id unique`, `tracking_token`, notes, and timestamps per status (`accepted_at`, `ready_at`…), cancel_reason.
+- `orders`: location_id, `order_number` (short daily number like **#142**, from `daily_counters`), `type` (`dine_in`, `pickup`, `delivery`), `status` enum (`received`, `accepted`, `preparing`, `ready`, `picked_up`, `served`, `cancelled`), customer_id, reservation_id (the visit), table_label, is_held, pickup_at, subtotal/discount/tax/service_charge/tip/total `_cents`, `payment_method` (`card`, `counter`), `payment_status` (`unpaid`, `pending`, `paid`, `refunded`, `partially_refunded`), `stripe_payment_intent_id unique`, `tracking_token`, notes, and timestamps per status (`accepted_at`, `ready_at`…), cancel_reason.
 - `order_items`: order_id, menu_item_id, **snapshots** (name, unit_price_cents, modifiers jsonb) so menu edits never rewrite history, quantity, notes, `kitchen_status` (`queued`, `preparing`, `ready`), prep_station.
 - `order_status_events`: order_id, from_status, to_status, actor_id, created_at (audit + reporting on prep times).
 - `payments`: order_id, stripe_payment_intent_id, amount_cents, status, refunded_cents.
@@ -136,7 +134,7 @@ Each transition writes `order_status_events`, stamps the timestamp column, and f
 | Who | Can |
 |---|---|
 | anon | Read the active menu, hours and published blog. Insert orders and reservations **only through SECURITY DEFINER functions** that validate input. Read one order or reservation by token through a function |
-| waiter/cashier | Orders (create/advance to served/picked_up), tables, sessions, waitlist, reservations (seat) |
+| waiter/cashier | Orders (create/advance to served/picked_up), tables, visits, waitlist, reservations (seat) |
 | chef | Read orders, update kitchen_status and accepted→preparing→ready |
 | manager | Everything operational, plus the menu, reports and cancelling in-progress orders |
 | owner | Everything, plus staff, settings and payouts/refunds |
@@ -154,7 +152,7 @@ Most mutations are **Server Actions** (typed, CSRF-safe via Next's origin check)
 | Action | `createCheckout(cart)` | Recompute prices/tax/tip server-side, create order (`received`/`unpaid`), create Stripe PaymentIntent, return client_secret |
 | Action | `placeCounterOrder(cart)` | Pay-at-counter path |
 | Action | `joinWaitlist(input)` | Optional public waitlist |
-| Page | `/t/[qrToken]` | Table menu bound to the open session |
+| Page | `/t/[token]` | Table menu bound to the seated party |
 | Page | `/order/track/[token]` | Live status (realtime channel `order:{token}`) |
 | Route | `POST /api/stripe/webhook` | `payment_intent.succeeded/failed`, `charge.refunded`, signature-verified, idempotent |
 | Route | `GET /sitemap.xml`, `/robots.txt`, OG images | SEO |
@@ -165,7 +163,7 @@ Most mutations are **Server Actions** (typed, CSRF-safe via Next's origin check)
 | Menu | CRUD categories/items/modifiers/schedules, reorder (drag), toggle availability, bulk edit, `GET /api/admin/menu/export.csv`, `importMenuCsv(file)` with dry-run preview |
 | Images | `getUploadUrl()`: signed upload to Storage; client resizes to WebP first |
 | Orders | `listOrders(filter)`, `transitionOrder(id, to)`, `setItemKitchenStatus`, `refundOrder(id, amount)` (owner/manager), `markPaidAtCounter` |
-| Floor | `seatWalkIn(tableId, party)`, `setTableStatus`, `closeSession`, `rotateQr`, `saveFloorLayout` |
+| Floor | `seatWalkIn`, `setTableStatus`, `takeVisitPayment`, `rotateTableQr`, `saveFloorPlan` |
 | Reservations | `listReservations(range)`, `approve/edit/cancel/markNoShow/seat` |
 | Waitlist | `add/notify/seat/remove` |
 | Customers | List/search/detail with order + visit history |
@@ -195,7 +193,7 @@ restaurant-os/
 │  │  │  ├─ reservation/[token]/page.tsx
 │  │  │  ├─ about/ contact/ blog/ blog/[slug]/
 │  │  │  └─ layout.tsx               # header, footer (NAP), JSON-LD
-│  │  ├─ t/[qrToken]/        # table QR ordering
+│  │  ├─ t/[token]/          # table QR ordering
 │  │  ├─ (admin)/admin/      # dashboard, orders, menu, reservations, floor,
 │  │  │                      # waitlist, customers, staff, reports, settings
 │  │  ├─ (ops)/kds/  (ops)/board/   # full-screen operations displays
@@ -230,7 +228,7 @@ restaurant-os/
 | 2 | **Customer site and ordering** | Design system, GSAP motion layer, Home/Menu/category pages, cart, checkout (Stripe + pay-at-counter), tax/tip/service charge, confirmation email, tracking page | Pricing/tax, webhook idempotency, checkout e2e (Stripe test mode) |
 | 3 | **KDS and order lifecycle** | KDS (tickets, timers, per-item bump, late alert, stations), pickup board, live tracking, admin order management, "ready" email | State-machine unit + DB tests, realtime e2e |
 | 4 | **Reservations and floor** | Availability engine, reserve flow, manage link, admin calendar + floor view, floor layout editor, reminders (pre-order moved to Phase 5) | Conflict tests incl. **concurrent** double-booking attempts |
-| 5 | **Walk-ins and QR ordering** | Seat walk-in, table statuses, QR generation/rotation, table ordering, staff order-on-behalf, waitlist | Session uniqueness, QR token scope |
+| 5 | **Walk-ins and QR ordering** | Seat walk-in, table statuses, QR generation/rotation, table ordering, staff order-on-behalf, waitlist | One party per table (concurrent), QR token scope |
 | 6 | **Reports and SEO polish** | Dashboard KPIs, sales/items/peak-hours/prep-time reports, CSV, blog, sitemap, JSON-LD audit, Lighthouse/CWV pass, a11y audit | Lighthouse CI budgets, axe checks |
 
 ## 6. Security

@@ -2,8 +2,8 @@
 
 A restaurant platform for the US market: an SEO-friendly customer website, a Shopify-style admin, and live kitchen and pickup screens. The demo restaurant is the fictional **Lumen Kitchen** in Austin, TX.
 
-> **Status: Phases 1–4 of 6 are done** (staff auth + menu management; customer website + online pickup ordering; kitchen display, pickup board and live order tracking; reservations and floor management).
-> Reservations, QR ordering and reports are **not built yet**. See [docs/01-architecture.md](docs/01-architecture.md) §5 for the phase plan and [docs/02-design-direction.md](docs/02-design-direction.md) for the design.
+> **Status: Phases 1–5 of 6 are done** (staff auth + menu management; customer website + online pickup ordering; kitchen display, pickup board and live order tracking; reservations and floor management; walk-ins, ordering at the table and the waitlist).
+> Reports, the settings screen, notification templates and the remaining public pages are **not built yet**. See [docs/01-architecture.md](docs/01-architecture.md) §5 for the phase plan and [docs/02-design-direction.md](docs/02-design-direction.md) for the design.
 
 ## What Phase 1 includes
 
@@ -95,6 +95,28 @@ update public.locations set settings = settings || '{"reservations": {"enabled":
 
 3. Reminders use the same daily job as the Phase 3 cleanup, now at 16:00 UTC (10 or 11 AM in Austin). Pick another hour in `vercel.json` if your restaurant is in another time zone: reminders only go out between 9 AM and 9 PM local time.
 
+## What Phase 5 includes
+
+| Area | Built |
+|---|---|
+| Walk-ins | Seat a party at any free table from the floor, join tables, and see how long they have before the table's next booking. Uses the same double-booking protection as reservations |
+| Table QR codes `/admin/floor/qr` | One permanent code per table to print. Owners and managers can replace a code; the old one stops working at once |
+| Ordering at the table `/t/[token]` | Guests see the menu, order as often as they like and follow each order live. Orders are only accepted while a party is seated, and all go on one bill. With Stripe set up, guests can also pay an order by card straight away |
+| Staff orders | "Take order" on a seated table opens the same menu full screen. The order is recorded under the staff member's name |
+| The bill `/admin/floor/visit/[id]` | All orders of the party, one payment for the whole table (re-checked, in case guests just ordered more). Guests can't be checked out while something is unpaid or still cooking |
+| Order ahead | Guests with a confirmed reservation can add food from their reservation link. The kitchen sees it under "Scheduled" and starts when the guests are seated. It is cancelled with the reservation |
+| Waitlist | Staff add parties on the floor screen, or guests join at `/waitlist` while you're open and watch their place live. Gives an estimated wait from table turn times and upcoming bookings |
+
+### Phase 5 setup
+
+1. Apply the new migration: `npx supabase db push`.
+2. Set `NEXT_PUBLIC_SITE_URL` to your **final address** before printing QR codes: the address is part of the code.
+3. Ordering at the table and joining the waitlist online are **on** by default. To switch them off (a settings screen comes in Phase 6):
+
+```sql
+update public.locations set settings = settings || '{"tableOrdering": false, "onlineWaitlist": false}';
+```
+
 ## Stack
 
 Next.js 16 (App Router, Cache Components, Server Actions), React 19, TypeScript, Tailwind CSS 4, Supabase (Postgres, Auth, Storage, Realtime), Stripe, Resend, GSAP, Zod 4, dnd-kit, Vitest.
@@ -175,6 +197,7 @@ src/domain/             Pure TS business logic (money, pricing, schedules, CSV);
 src/server/             server-only: auth guard (DAL), Server Actions, queries, rate limiting
 src/lib/                Supabase clients, env validation, Zod schemas shared by client and server
 src/app/admin/(shell)/  Admin pages (orders, reservations, floor, menu, staff, overview)
+src/app/(table)/        Ordering for a table: QR page, pre-order, staff order
 src/app/(ops)/          Kitchen screen and pickup board
 src/app/login, auth/    Sign-in, email link confirmation, set password; admin/mfa = TOTP
 src/proxy.ts            Next 16 proxy: refreshes the session, sends signed-out /admin and /kitchen visits to /login
@@ -191,6 +214,8 @@ tests/unit, tests/db    Vitest projects
 - **Redirects**: post-login `next=` only accepts same-site paths.
 - **Audit log**: menu, staff and location changes record who changed what, with before and after values.
 - **Reservation links** are derived from the booking id with a key made from `SUPABASE_SECRET_KEY`, and only their SHA-256 is stored. Booking is rate-limited per connection and per email address.
+- **Table QR codes** carry a random 128-bit token. It only works while a party is seated and only shows that party's orders, without names. Someone who kept the link could still see or add to the orders of whoever sits there next, so new guest orders wait for staff to accept them. Replace the code if one is misused.
+- **Waitlist links** are random, and only their SHA-256 is stored.
 - **Payments** (Phase 2): Stripe Payment Element only. Card data never touches this app.
 
 ## Free-tier notes
@@ -200,7 +225,7 @@ See [docs/01-architecture.md §8](docs/01-architecture.md). The important ones:
 - **Vercel Hobby is for non-commercial use only.** Use it for development and demos. A live restaurant needs Pro or another host.
 - **Supabase Free pauses a project after about a week of inactivity and has no backups.** A backup job is planned. Use Pro for production.
 - **Images are resized in the browser** to 640 px and 1600 px WebP before upload, so no paid image transformation is needed.
-- **Resend Free sends 100 emails a day** (3,000 a month), shared by orders and reservations. A busy restaurant will pass that: a booking uses two (confirmation and reminder) and a pickup order two. The reminder job sends at most 50 per run.
+- **Resend Free sends 100 emails a day** (3,000 a month), shared by orders and reservations. A busy restaurant will pass that: a booking uses two (confirmation and reminder) and a pickup order two. Waitlist parties who leave an email address add one each; orders at the table send none. The reminder job sends at most 50 per run.
 - `NEXT_PUBLIC_*` variables are inlined at **build** time. Set them before `npm run build`.
 
 ## Known limitations
@@ -210,8 +235,10 @@ See [docs/01-architecture.md §8](docs/01-architecture.md). The important ones:
 - `src/types/database.ts` is hand-written in the generated format until a project is linked (`npm run db:types`).
 - Refunds are full refunds on cancelled orders. Make partial refunds in the Stripe dashboard; the webhook records them.
 - Guests are not emailed when an order is cancelled; the tracking page shows it.
-- Pre-ordering food with a reservation isn't built yet; it fits with dine-in ordering in Phase 5.
-- "Mark occupied" on the floor only sets the table's status. Walk-in parties, table QR codes and the waitlist come in Phase 5.
+- A seated party can't be moved to another table yet, and a bill can be split by order but not by dish or person.
+- Tips at the table are only recorded for orders paid online by card. Cash and terminal tips stay outside the app.
+- "Text them" on the waitlist opens the messaging app on the staff member's own device. Automatic SMS needs a paid provider.
+- Waits are estimates from average turn times, not promises.
 - Reminders that fail to send (for example over the email limit) are logged, not retried.
 - Seeded dishes have no photos; upload them in the admin and the site picks them up.
 - Security headers (CSP, HSTS) are planned for Phase 6.

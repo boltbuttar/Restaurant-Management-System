@@ -19,6 +19,10 @@ export type KitchenOrder = OrderFacts & {
   is_asap: boolean;
   created_at: string;
   ready_at: string | null;
+  /** "Table 4" for dine-in orders. */
+  table_label: string | null;
+  /** Pre-ordered food waiting for its guests to sit down. */
+  is_held: boolean;
   items: KitchenItem[];
 };
 export type PickupBoard = { preparing: number[]; ready: number[] };

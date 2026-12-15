@@ -3,11 +3,11 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { ShoppingBag, Minus, Plus, X } from "lucide-react";
 import { formatCents } from "@/domain/money";
-import { bag, bagCount, useBag, type BagLine } from "./cart-store";
+import { bagCount, useBag, type BagLine } from "./cart-store";
 
 /** Header button + slide-over bag (native <dialog>: focus trap, Esc, inert page for free). */
 export function BagButton() {
-  const lines = useBag();
+  const { lines } = useBag();
   const count = bagCount(lines);
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -86,6 +86,7 @@ function BagContents({ lines, onClose }: { lines: BagLine[]; onClose: () => void
 
 /** `lineTotalCents` (from the server quote) overrides the bag's snapshot price when known. */
 export function BagRow({ line, compact = false, lineTotalCents }: { line: BagLine; compact?: boolean; lineTotalCents?: number }) {
+  const { bag } = useBag();
   return (
     <li className="flex gap-4 py-4">
       <div className="min-w-0 flex-1">

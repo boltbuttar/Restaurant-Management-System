@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { priceCart, type PriceCartResult, type TipChoice } from "@/domain/cart";
+import { priceCart, type PricedLine, type PriceCartResult, type TipChoice, type Totals } from "@/domain/cart";
 import { asapAvailable, formatSlot, isValidPickupTime } from "@/domain/hours";
 import { formatCents } from "@/domain/money";
 import { publicEnv } from "@/lib/env";
@@ -67,10 +67,30 @@ export type NewOrder = {
   paymentMethod: "card" | "counter";
 };
 
+/** Priced lines in the shape place_order() and place_table_order() take. */
+export const orderItems = (lines: PricedLine[]) =>
+  lines.map((l) => ({
+    menu_item_id: l.itemId,
+    name: l.name,
+    unit_price_cents: l.unitPriceCents,
+    quantity: l.quantity,
+    modifiers: l.modifiers,
+    notes: l.notes,
+    prep_station: l.prepStation,
+    tax_exempt: l.taxExempt,
+  }));
+
+export const orderTotals = (t: Totals) => ({
+  subtotal_cents: t.subtotalCents,
+  service_charge_cents: t.serviceChargeCents,
+  tax_cents: t.taxCents,
+  tip_cents: t.tipCents,
+  total_cents: t.totalCents,
+});
+
 export async function createOrder(input: NewOrder) {
   const { quote: q } = input;
   const { token, hashHex } = newTrackingToken();
-  const t = q.priced.totals;
   const { data, error } = await createServiceClient().rpc("place_order", {
     p_location: q.menu.location.id,
     p_order: {
@@ -82,23 +102,10 @@ export async function createOrder(input: NewOrder) {
       pickup_at: q.pickupAt.toISOString(),
       is_asap: q.isAsap,
       notes: input.notes ?? null,
-      subtotal_cents: t.subtotalCents,
-      service_charge_cents: t.serviceChargeCents,
-      tax_cents: t.taxCents,
-      tip_cents: t.tipCents,
-      total_cents: t.totalCents,
+      ...orderTotals(q.priced.totals),
       payment_method: input.paymentMethod,
     },
-    p_items: q.priced.lines.map((l) => ({
-      menu_item_id: l.itemId,
-      name: l.name,
-      unit_price_cents: l.unitPriceCents,
-      quantity: l.quantity,
-      modifiers: l.modifiers,
-      notes: l.notes,
-      prep_station: l.prepStation,
-      tax_exempt: l.taxExempt,
-    })),
+    p_items: orderItems(q.priced.lines),
     p_token_hash: hashHex,
   });
   if (error || !data?.[0]) throw error ?? new Error("place_order returned nothing");
@@ -109,13 +116,13 @@ export async function createOrder(input: NewOrder) {
  * Create the PaymentIntent for a card order. The idempotency key makes a
  * retried request return the same intent instead of charging twice.
  */
-export async function createPaymentIntent(order: { orderId: string; orderNumber: number; totalCents: number; email: string; locationName: string; token: string }) {
+export async function createPaymentIntent(order: { orderId: string; orderNumber: number; totalCents: number; email: string | null; locationName: string; token: string }) {
   const intent = await stripe().paymentIntents.create(
     {
       amount: order.totalCents,
       currency: "usd",
       automatic_payment_methods: { enabled: true },
-      receipt_email: order.email,
+      receipt_email: order.email ?? undefined,
       description: `${order.locationName} order #${order.orderNumber}`,
       // tracking_token lets the webhook email a tracking link (only a hash is in our DB).
       metadata: { order_id: order.orderId, order_number: String(order.orderNumber), tracking_token: order.token },
@@ -164,6 +171,7 @@ export async function sendOrderConfirmation(orderId: string, token?: string) {
   const db = createServiceClient();
   const { data: o, error } = await db.from("orders").select("*").eq("id", orderId).single();
   if (error || !o) return console.error("[email] order not found", orderId, error?.message);
+  if (!o.customer_email) return; // ordered at the table
   const [{ data: itemRows }, { data: loc }] = await Promise.all([
     db.from("order_items").select("name, quantity, modifiers, notes, line_total_cents").eq("order_id", orderId).order("sort"),
     db.from("locations").select("name, phone, address_line1, city, region, postal_code, timezone").eq("id", o.location_id).single(),
@@ -246,9 +254,10 @@ export async function sendReadyEmail(orderId: string) {
     .eq("id", orderId)
     .eq("status", "ready")
     .is("ready_notified_at", null)
+    .not("customer_email", "is", null) // dine-in food is brought to the table
     .select("order_number, customer_name, customer_email, location_id, payment_status, total_cents");
   const o = data?.[0];
-  if (!o) return;
+  if (!o?.customer_email) return;
   const { data: loc } = await db.from("locations").select("name, address_line1, city, region, postal_code").eq("id", o.location_id).single();
   if (!loc) return;
   const first = o.customer_name.split(" ")[0];

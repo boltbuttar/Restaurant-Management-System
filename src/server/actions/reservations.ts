@@ -17,8 +17,16 @@ import { getBookingSettings, getReservation, getTableLinks } from "../queries/re
 import { sendReservationEmail } from "../reservations";
 
 const uuid = z.uuid();
+const ids = z.array(uuid).min(1, "Choose a table.").max(10);
 const statusSchema = z.enum(["confirmed", "seated", "completed", "cancelled", "no_show"]);
 const tableStatusSchema = z.enum(["available", "occupied", "needs_cleaning"]);
+
+const seatSchema = z.object({
+  tableIds: ids,
+  party: z.coerce.number("Enter the party size.").int("Enter the party size.").min(1, "At least 1 guest.").max(60, "That's too many for one table."),
+  name: z.string().trim().max(100),
+  waitlistId: uuid.nullable(),
+});
 
 const DETAIL: Record<string, string> = {
   no_table: "No single table is free for this party at that time. Pick tables yourself, or try another time.",
@@ -27,6 +35,13 @@ const DETAIL: Record<string, string> = {
   closed: "This reservation is already seated, finished or cancelled.",
   illegal_transition: "This reservation has already moved on. Reload to see where it is now.",
   table_occupied: "That table is still occupied. Finish the current party, or move this booking to another table.",
+  table_dirty: "That table still needs cleaning. Mark it clean first.",
+  table_booked_now: "A reservation for that table is due right now. Seat those guests, or mark them as a no-show first.",
+  waitlist_gone: "That party is no longer on the waitlist.",
+  unpaid_bill: "This table still has an open bill. Take payment before the guests leave.",
+  orders_open: "The kitchen is still working on an order for this table. Mark it served, or cancel it, first.",
+  has_orders: "This party already has orders, so seating can't be undone. Cancel the orders first.",
+  bill_changed: "The bill just changed. Check the new total and try again.",
   guests_seated: "Guests with a reservation are seated here. Finish their reservation first.",
 };
 const TABLE_ERRORS = ["no_table", "table_taken", "bad_table"];
@@ -108,6 +123,32 @@ export async function setReservationStatus(id: string, to: ReservationStatus, re
   if (before.status === "pending" && to === "confirmed") after(() => sendReservationEmail(id, "confirmed"));
   if (to === "cancelled") after(() => sendReservationEmail(id, before.status === "pending" ? "declined" : "cancelled"));
   return ok(undefined);
+}
+
+/** Walk-ins, with or without a place on the waitlist. */
+export async function seatWalkIn(input: { tableIds: string[]; party: number; name: string; waitlistId: string | null }): Promise<ActionResult<{ id: string }>> {
+  const staff = await staffForAction(...FRONT_ROLES);
+  if (!staff) return FORBIDDEN;
+  const p = seatSchema.safeParse(input);
+  if (!p.success) return fail(p.error.issues[0].message);
+  const { data, error } = await (await createClient()).rpc("seat_walk_in", {
+    p_location: staff.locationId, p_tables: [...new Set(p.data.tableIds)], p_party: p.data.party, p_name: p.data.name, p_waitlist: p.data.waitlistId,
+  });
+  return error ? bookingError(error) : ok({ id: data }, "Guests seated");
+}
+
+export async function takeVisitPayment(visitId: string, expectedCents: number): Promise<ActionResult> {
+  if (!(await staffForAction(...FRONT_ROLES))) return FORBIDDEN;
+  if (!uuid.safeParse(visitId).success || !Number.isInteger(expectedCents)) return fail("Unknown table visit.");
+  const { error } = await (await createClient()).rpc("take_visit_payment", { p_visit: visitId, p_expected_cents: expectedCents });
+  return error ? bookingError(error) : ok(undefined, "Bill paid");
+}
+
+export async function rotateTableQr(tableId: string): Promise<ActionResult> {
+  if (!(await staffForAction("owner", "manager"))) return FORBIDDEN;
+  if (!uuid.safeParse(tableId).success) return fail("Unknown table.");
+  const { error } = await (await createClient()).rpc("rotate_table_qr", { p_table: tableId });
+  return error ? bookingError(error) : ok(undefined, "New code ready. Print it and replace the old one.");
 }
 
 export async function setTableStatus(id: string, status: TableStatus): Promise<ActionResult> {

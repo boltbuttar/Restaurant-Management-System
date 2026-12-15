@@ -4,7 +4,7 @@ import { Badge, Button } from "@/components/ui";
 import { useConfirm } from "@/components/ui/confirm";
 import { useAction } from "@/components/ui/use-action";
 import { setReservationStatus } from "@/server/actions/reservations";
-import type { ReservationStatus } from "@/types/database";
+import type { ReservationSource, ReservationStatus } from "@/types/database";
 
 const BADGE: Record<ReservationStatus, { label: string; tone: "neutral" | "ok" | "warn" | "danger" | "accent" }> = {
   pending: { label: "Needs approval", tone: "warn" },
@@ -17,7 +17,7 @@ const BADGE: Record<ReservationStatus, { label: string; tone: "neutral" | "ok" |
 export const ReservationBadge = ({ status }: { status: ReservationStatus }) => <Badge tone={BADGE[status].tone}>{BADGE[status].label}</Badge>;
 
 /** Buttons for what can happen next. `now` (ms) comes from the page, so "Seat" only shows around arrival time. */
-export function ReservationActions({ reservation: r, now }: { reservation: { id: string; status: ReservationStatus; guest_name: string; starts_at: string }; now: number }) {
+export function ReservationActions({ reservation: r, now }: { reservation: { id: string; status: ReservationStatus; guest_name: string; starts_at: string; source?: ReservationSource }; now: number }) {
   const router = useRouter();
   const confirm = useConfirm();
   const { run, pending } = useAction(setReservationStatus);
@@ -55,7 +55,7 @@ export function ReservationActions({ reservation: r, now }: { reservation: { id:
       {r.status === "seated" && (
         <>
           <Button size="sm" variant="primary" disabled={pending} onClick={() => move("completed")}>Guests left</Button>
-          <Button size="sm" disabled={pending} onClick={() => move("confirmed")}>Undo seating</Button>
+          <Button size="sm" disabled={pending} onClick={() => move(r.source === "walk_in" ? "cancelled" : "confirmed")}>Undo seating</Button>
         </>
       )}
       {r.status === "no_show" && <Button size="sm" disabled={pending} onClick={() => move("confirmed")}>They arrived</Button>}

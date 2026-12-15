@@ -6,7 +6,7 @@ import { tagLabel } from "@/domain/menu-tags";
 import { formatCents } from "@/domain/money";
 import { basePriceAt, validateSelection } from "@/domain/pricing";
 import type { PublicItem } from "@/server/public-menu";
-import { bag } from "./cart-store";
+import { useBag } from "./cart-store";
 import { MenuImage } from "./menu-image";
 import { flyToBag } from "./motion";
 
@@ -19,12 +19,15 @@ export function ItemDialog({
   timeZone,
   dialogRef,
   onClose,
+  addLabel = "Add to bag",
 }: {
   item: PublicItem;
   timeZone: string;
   dialogRef: React.RefObject<HTMLDialogElement | null>;
   onClose: () => void;
+  addLabel?: string;
 }) {
+  const { bag } = useBag();
   const titleId = useId();
   const addButton = useRef<HTMLButtonElement>(null);
   const [selected, setSelected] = useState<string[]>(() =>
@@ -156,7 +159,7 @@ export function ItemDialog({
           disabled={!item.isAvailable}
           className="flex h-12 flex-1 items-center justify-between rounded-full bg-ember px-6 font-medium text-white hover:bg-ember-dark disabled:bg-smoke"
         >
-          <span>{item.isAvailable ? "Add to bag" : "Sold out"}</span>
+          <span>{item.isAvailable ? addLabel : "Sold out"}</span>
           <span className="tabular">{formatCents(unit * quantity)}</span>
         </button>
       </div>

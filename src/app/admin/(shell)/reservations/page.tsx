@@ -30,10 +30,14 @@ async function ReservationsPage({ searchParams }: PageProps<"/admin/reservations
     listPending(staff.locationId),
     getTables(staff.locationId, true),
   ]);
-  const day = week.filter((r) => r.day === date);
-  const links = await getTableLinks(day.map((r) => r.id));
+  // Walk-ins only show on the timeline: they explain why a table is taken.
+  const allDay = week.filter((r) => r.day === date);
+  const day = allDay.filter((r) => r.source !== "walk_in");
+  const links = await getTableLinks(allDay.map((r) => r.id));
   const label = new Map(tables.map((t) => [t.id, t.label]));
-  const live = day.filter((r) => r.status !== "cancelled" && r.status !== "no_show");
+  const isLive = (r: (typeof week)[number]) => r.status !== "cancelled" && r.status !== "no_show";
+  const live = day.filter(isLive);
+  const onTables = allDay.filter(isLive);
   const covers = live.reduce((n, r) => n + r.party_size, 0);
   const href = (d: string) => `/admin/reservations?date=${d}`;
 
@@ -66,7 +70,7 @@ async function ReservationsPage({ searchParams }: PageProps<"/admin/reservations
         <Link href={href(addDays(date, -7))} className={cn(buttonClass("ghost"), "h-auto px-2")}><ChevronLeft className="size-4" aria-hidden /><span className="sr-only">Previous week</span></Link>
         <ol className="grid flex-1 grid-cols-7 gap-1">
           {Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).map((d) => {
-            const n = week.filter((r) => r.day === d && isOpenReservation(r.status)).length;
+            const n = week.filter((r) => r.day === d && r.source !== "walk_in" && isOpenReservation(r.status)).length;
             const noon = new Date(`${d}T12:00:00Z`);
             return (
               <li key={d}>
@@ -86,7 +90,6 @@ async function ReservationsPage({ searchParams }: PageProps<"/admin/reservations
       {day.length === 0 ? (
         <EmptyState title="No reservations this day">Online bookings appear here right away. Add phone bookings with “New reservation”.</EmptyState>
       ) : (
-        <>
           <ul className="divide-y divide-line rounded-xl border border-line bg-paper">
             {day.map((r) => (
               <li key={r.id} className={cn("flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3", !isOpenReservation(r.status) && "text-smoke")}>
@@ -102,14 +105,13 @@ async function ReservationsPage({ searchParams }: PageProps<"/admin/reservations
               </li>
             ))}
           </ul>
-          <Timeline
-            reservations={live.map((r) => ({ ...r, tableIds: links.get(r.id) ?? [] }))}
-            tables={tables.filter((t) => t.is_active || live.some((r) => links.get(r.id)?.includes(t.id)))}
-            timeZone={timeZone}
-            now={now}
-          />
-        </>
       )}
+      <Timeline
+        reservations={onTables.map((r) => ({ ...r, tableIds: links.get(r.id) ?? [] }))}
+        tables={tables.filter((t) => t.is_active || onTables.some((r) => links.get(r.id)?.includes(t.id)))}
+        timeZone={timeZone}
+        now={now}
+      />
     </>
   );
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { JsonLd } from "@/components/site/json-ld";
 import { Motion } from "@/components/site/motion";
 import { ReserveForm } from "@/components/site/reserve-form";
@@ -35,7 +36,7 @@ export default async function ReservePage() {
       <div className="mx-auto max-w-6xl px-5 pt-14 pb-24">
         <h1 data-split className="font-display text-6xl tracking-tight sm:text-7xl">Reserve a table</h1>
         <p data-rise className="mt-4 mb-12 max-w-xl text-lg text-char/80">
-          {a.street}, {a.cityLine}. Walk-ins are always welcome, too.
+          {a.street}, {a.cityLine}. Walk-ins are always welcome, too{l.onlineWaitlist && <>: if we&apos;re full, <Link href="/waitlist" className="text-ember underline underline-offset-4">join the waitlist</Link></>}.
         </p>
         <ReserveForm config={{ hours: menu.hours, closures: menu.closures, timeZone: l.timezone, rules: l.reservations, phone: l.phone }} />
       </div>

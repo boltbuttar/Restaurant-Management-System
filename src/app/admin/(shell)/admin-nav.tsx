@@ -50,7 +50,7 @@ export function AdminNav({ role, name }: { role: StaffRole; name: string }) {
   return (
     <>
       {/* Mobile top bar */}
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-paper px-4 py-3 md:hidden">
+      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-paper px-4 py-3 md:hidden print:hidden">
         <span className="font-display text-xl">Lumen Kitchen</span>
         <button
           type="button"
@@ -67,8 +67,8 @@ export function AdminNav({ role, name }: { role: StaffRole; name: string }) {
       <aside
         id="admin-sidebar"
         className={cn(
-          "w-full shrink-0 border-line bg-paper md:sticky md:top-0 md:flex md:h-screen md:w-60 md:flex-col md:border-r",
-          open ? "block border-b" : "hidden md:flex",
+          "w-full shrink-0 border-line bg-paper print:hidden md:sticky md:top-0 md:not-print:flex md:h-screen md:w-60 md:flex-col md:border-r",
+          open ? "block border-b" : "hidden md:not-print:flex",
         )}
       >
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:m-2 focus:rounded focus:bg-paper focus:p-2">

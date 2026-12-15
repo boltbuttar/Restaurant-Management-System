@@ -12,7 +12,13 @@ import { MenuImage } from "./menu-image";
  * The full menu. Server-rendered HTML (good for SEO); interactivity is
  * the sticky category bar with scroll-spy and the add-to-bag sheet.
  */
-export function MenuBrowser({ categories, timeZone, orderingEnabled }: { categories: PublicCategory[]; timeZone: string; orderingEnabled: boolean }) {
+export function MenuBrowser({ categories, timeZone, orderingEnabled, inPlace = false }: {
+  categories: PublicCategory[];
+  timeZone: string;
+  orderingEnabled: boolean;
+  /** At a table, items open here instead of linking to their own page on the public site. */
+  inPlace?: boolean;
+}) {
   const [active, setActive] = useState(categories[0]?.slug ?? "");
   const [openItem, setOpenItem] = useState<PublicItem | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -72,7 +78,7 @@ export function MenuBrowser({ categories, timeZone, orderingEnabled }: { categor
             <ul className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
               {c.items.map((item) => (
                 <li key={item.id} data-reveal>
-                  <ItemCard item={item} orderingEnabled={orderingEnabled} onAdd={() => setOpenItem(item)} />
+                  <ItemCard item={item} orderingEnabled={orderingEnabled} inPlace={inPlace} onAdd={() => setOpenItem(item)} />
                 </li>
               ))}
             </ul>
@@ -81,13 +87,13 @@ export function MenuBrowser({ categories, timeZone, orderingEnabled }: { categor
       </div>
 
       {openItem && (
-        <ItemDialog key={openItem.id} item={openItem} timeZone={timeZone} dialogRef={dialog} onClose={() => setOpenItem(null)} />
+        <ItemDialog key={openItem.id} item={openItem} timeZone={timeZone} dialogRef={dialog} onClose={() => setOpenItem(null)} addLabel={inPlace ? "Add" : undefined} />
       )}
     </>
   );
 }
 
-function ItemCard({ item, orderingEnabled, onAdd }: { item: PublicItem; orderingEnabled: boolean; onAdd: () => void }) {
+function ItemCard({ item, orderingEnabled, inPlace, onAdd }: { item: PublicItem; orderingEnabled: boolean; inPlace: boolean; onAdd: () => void }) {
   const special = item.specials[0];
   return (
     <article className="group relative flex h-full flex-col">
@@ -106,9 +112,11 @@ function ItemCard({ item, orderingEnabled, onAdd }: { item: PublicItem; ordering
       <div className="mt-4 flex items-start justify-between gap-4">
         <h3 className="text-lg leading-snug font-medium">
           {/* The link is the item's canonical page; the whole card is clickable through it. */}
-          <Link href={`/menu/${item.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none">
-            {item.name}
-          </Link>
+          {inPlace ? item.name : (
+            <Link href={`/menu/${item.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none">
+              {item.name}
+            </Link>
+          )}
         </h3>
         <p className="tabular shrink-0">{formatCents(item.priceCents)}</p>
       </div>
@@ -126,7 +134,7 @@ function ItemCard({ item, orderingEnabled, onAdd }: { item: PublicItem; ordering
           type="button"
           onClick={onAdd}
           className="relative z-10 mt-4 inline-flex h-11 w-fit items-center gap-2 rounded-full border border-char px-5 text-sm font-medium transition-colors hover:border-ember hover:bg-ember hover:text-white"
-          aria-label={`Add ${item.name} to bag`}
+          aria-label={`Add ${item.name} to ${inPlace ? "order" : "bag"}`}
         >
           <Plus className="size-4" aria-hidden /> Add
         </button>

@@ -75,7 +75,7 @@ async function OverviewPage({ searchParams }: PageProps<"/admin">) {
 async function todaysBookings(locationId: string) {
   const { timeZone } = await getBookingSettings(locationId);
   const rows = (await listReservations(locationId, localDateKey(new Date(), timeZone), 1, timeZone))
-    .filter((r) => r.status !== "cancelled" && r.status !== "no_show");
+    .filter((r) => r.source !== "walk_in" && r.status !== "cancelled" && r.status !== "no_show");
   return { count: rows.length, covers: rows.reduce((n, r) => n + r.party_size, 0) };
 }
 

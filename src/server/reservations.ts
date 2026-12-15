@@ -165,5 +165,9 @@ export async function runReservationJobs() {
   for (const id of due ?? []) await sendReservationEmail(id, "reminder");
   const { data: closed, error: closeError } = await db.rpc("close_stale_reservations");
   if (closeError) console.error("[reservations] closing stale bookings:", closeError.message);
+  // Waitlist entries nobody closed: hidden after 12 hours anyway, tidied here.
+  const { error: waitError } = await db.from("waitlist_entries").update({ status: "left", closed_at: new Date().toISOString() })
+    .in("status", ["waiting", "notified"]).lt("created_at", new Date(Date.now() - 12 * 3_600_000).toISOString());
+  if (waitError) console.error("[waitlist]", waitError.message);
   return { reminders: due?.length ?? 0, reservationsClosed: closed ?? 0 };
 }

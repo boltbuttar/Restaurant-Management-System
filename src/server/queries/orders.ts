@@ -25,7 +25,7 @@ export const ORDERS_PAGE_SIZE = 50;
 export async function listOrders(locationId: string, f: { view: OrderView; q: string; page: number }) {
   let query = (await createClient())
     .from("orders")
-    .select("id, order_number, business_date, type, status, customer_name, pickup_at, total_cents, payment_method, payment_status, created_at", { count: "exact" })
+    .select("id, order_number, business_date, type, status, customer_name, pickup_at, total_cents, payment_method, payment_status, created_at, table_label, is_held", { count: "exact" })
     .eq("location_id", locationId);
   if (f.view === "active") query = query.in("status", ACTIVE_STATUSES).or("payment_method.eq.counter,payment_status.eq.paid");
   if (f.view === "done") query = query.in("status", ["picked_up", "served"]);

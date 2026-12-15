@@ -27,6 +27,7 @@ export type PaymentStatus = "unpaid" | "pending" | "paid" | "failed" | "refunded
 export type TableStatus = "available" | "occupied" | "needs_cleaning";
 export type ReservationStatus = "pending" | "confirmed" | "seated" | "completed" | "cancelled" | "no_show";
 export type ReservationSource = "web" | "phone" | "walk_in";
+export type WaitlistStatus = "waiting" | "notified" | "seated" | "left";
 
 export type Database = {
   __InternalSupabase: { PostgrestVersion: "13" };
@@ -178,7 +179,7 @@ export type Database = {
           status: OrderStatus;
           customer_id: string | null;
           customer_name: string;
-          customer_email: string;
+          customer_email: string | null;
           customer_phone: string | null;
           pickup_at: string;
           is_asap: boolean;
@@ -200,8 +201,11 @@ export type Database = {
           completed_at: string | null;
           cancelled_at: string | null;
           cancel_reason: string | null;
+          reservation_id: string | null;
+          table_label: string | null;
+          is_held: boolean;
         } & Timestamps,
-        "location_id" | "business_date" | "order_number" | "customer_name" | "customer_email" | "pickup_at" |
+        "location_id" | "business_date" | "order_number" | "customer_name" | "pickup_at" |
         "subtotal_cents" | "total_cents" | "payment_method" | "payment_status" | "tracking_token_hash"
       >;
       order_items: Table<
@@ -243,6 +247,7 @@ export type Database = {
           is_active: boolean;
           status: TableStatus;
           status_changed_at: string;
+          qr_token: string;
         } & Timestamps,
         "location_id" | "label" | "seats_max"
       >;
@@ -271,8 +276,27 @@ export type Database = {
         "location_id" | "party_size" | "starts_at" | "ends_at" | "status" | "source" | "guest_name"
       >;
       reservation_tables: Table<
-        { reservation_id: string; table_id: string; during: string; is_active: boolean },
+        { reservation_id: string; table_id: string; during: string; is_active: boolean; is_seated: boolean },
         "reservation_id" | "table_id" | "during"
+      >;
+      waitlist_entries: Table<
+        {
+          id: string;
+          location_id: string;
+          guest_name: string;
+          guest_phone: string | null;
+          guest_email: string | null;
+          party_size: number;
+          quoted_minutes: number | null;
+          notes: string | null;
+          status: WaitlistStatus;
+          is_online: boolean;
+          token_hash: string;
+          notified_at: string | null;
+          closed_at: string | null;
+          reservation_id: string | null;
+        } & Timestamps,
+        "location_id" | "guest_name" | "party_size" | "token_hash"
       >;
       stripe_events: Table<{ event_id: string; type: string; processed_at: string }, "event_id" | "type">;
     };
@@ -326,6 +350,27 @@ export type Database = {
       get_floor: { Args: { p_location: string }; Returns: Json };
       claim_reservation_reminders: { Args: { p_limit?: number; p_now?: string }; Returns: string[] };
       close_stale_reservations: { Args: Record<string, never>; Returns: number };
+      seat_walk_in: {
+        Args: { p_location: string; p_tables: string[]; p_party: number; p_name?: string | null; p_waitlist?: string | null };
+        Returns: string;
+      };
+      take_visit_payment: { Args: { p_visit: string; p_expected_cents: number }; Returns: number };
+      rotate_table_qr: { Args: { p_table: string }; Returns: undefined };
+      place_table_order: {
+        Args: {
+          p_location: string; p_qr: string | null; p_visit: string | null; p_manage_token: string | null; p_staff: string | null;
+          p_order: Json; p_items: Json; p_token_hash: string;
+        };
+        Returns: { order_id: string; order_number: number }[];
+      };
+      cancel_preorder: { Args: { p_token: string; p_number: number }; Returns: undefined };
+      get_table: { Args: { p_token: string }; Returns: Json };
+      get_preorders: { Args: { p_token: string }; Returns: Json };
+      get_wait_load: { Args: { p_location: string }; Returns: Json };
+      join_waitlist: { Args: { p_location: string; p_data: Json; p_token_hash: string }; Returns: string };
+      set_waitlist_status: { Args: { p_id: string; p_to: WaitlistStatus }; Returns: boolean };
+      leave_waitlist: { Args: { p_token: string }; Returns: undefined };
+      get_waitlist_entry: { Args: { p_token: string }; Returns: Json };
       get_order_tracking: { Args: { p_token: string }; Returns: Json };
     };
     Enums: {
@@ -337,6 +382,7 @@ export type Database = {
       table_status: TableStatus;
       reservation_status: ReservationStatus;
       reservation_source: ReservationSource;
+      waitlist_status: WaitlistStatus;
     };
     CompositeTypes: { [_ in never]: never };
   };

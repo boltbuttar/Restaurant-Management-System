@@ -2,21 +2,18 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
-import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { TIP_PRESETS, type TipChoice } from "@/domain/cart";
 import { asapAvailable, formatSlot, pickupSlots, type HoursRow } from "@/domain/hours";
 import { formatCents, parseDollarsToCents } from "@/domain/money";
-import { Field, fieldAria, cn } from "@/components/ui";
+import { Field, fieldAria } from "@/components/ui";
 import { useMinute } from "@/components/ui/use-minute";
 import { placeOrder, quoteCart, type PlacedOrder, type QuoteResult } from "@/server/actions/checkout";
-import { bag, useBag } from "./cart-store";
+import { bagInput, useBag } from "./cart-store";
 import { BagRow } from "./bag";
+import { CardPayment } from "./card-payment";
+import { Choice } from "./choice";
 
 type Ordering = { enabled: boolean; leadMinutes: number; intervalMinutes: number; horizonHours: number };
-
-let stripePromise: Promise<Stripe | null> | null = null;
-const getStripe = (key: string) => (stripePromise ??= loadStripe(key));
 
 const input = "block h-12 w-full rounded-xl border border-ash bg-paper px-4 aria-[invalid=true]:border-danger";
 
@@ -35,7 +32,7 @@ export function CheckoutForm({
   stripeKey: string | null;
   restaurantName: string;
 }) {
-  const lines = useBag();
+  const { lines, bag } = useBag();
   const router = useRouter();
   const minute = useMinute(); // pickup slots depend on "now"
 
@@ -73,7 +70,7 @@ export function CheckoutForm({
     return { kind: "percent", percent: Number(tipMode) };
   }, [paymentMethod, tipMode, customTip]);
 
-  const cartLines = useMemo(() => lines.map((l) => ({ itemId: l.itemId, optionIds: l.optionIds, quantity: l.quantity, notes: l.notes || undefined })), [lines]);
+  const cartLines = useMemo(() => bagInput(lines), [lines]);
   const pickupAt = effectivePickup === "asap" ? null : effectivePickup;
 
   // Server quote (authoritative totals), debounced on every change.
@@ -142,18 +139,16 @@ export function CheckoutForm({
       <div className="mx-auto max-w-lg">
         <h2 className="font-display text-3xl">Pay {formatCents(payment.totalCents)}</h2>
         <p className="mt-2 text-smoke">Order #{payment.orderNumber} is reserved. It goes to the kitchen as soon as payment succeeds.</p>
-        <Elements
-          stripe={getStripe(stripeKey)}
-          options={{
-            clientSecret: payment.clientSecret,
-            appearance: {
-              theme: "stripe",
-              variables: { colorPrimary: "#B8431E", colorBackground: "#ffffff", colorText: "#1A1714", borderRadius: "12px", fontFamily: "system-ui, sans-serif" },
-            },
+        <CardPayment
+          stripeKey={stripeKey}
+          clientSecret={payment.clientSecret}
+          totalCents={payment.totalCents}
+          returnPath={`/order/track/${payment.token}`}
+          onPaid={(id) => {
+            bag.clear();
+            router.push(`/order/track/${payment.token}?payment_intent=${encodeURIComponent(id)}`);
           }}
-        >
-          <PayStep order={payment} />
-        </Elements>
+        />
       </div>
     );
   }
@@ -279,62 +274,12 @@ export function CheckoutForm({
   );
 }
 
-function PayStep({ order }: { order: PlacedOrder }) {
-  const stripe = useStripe();
-  const elements = useElements();
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function pay(e: React.FormEvent) {
-    e.preventDefault();
-    if (!stripe || !elements) return;
-    setBusy(true);
-    setError(null);
-    const returnUrl = `${window.location.origin}/order/track/${order.token}`;
-    const result = await stripe.confirmPayment({ elements, confirmParams: { return_url: returnUrl }, redirect: "if_required" });
-    if (result.error) {
-      setError(result.error.message ?? "Payment failed. Please try another card.");
-      setBusy(false);
-      return;
-    }
-    bag.clear();
-    router.push(`/order/track/${order.token}?payment_intent=${encodeURIComponent(result.paymentIntent.id)}`);
-  }
-
-  return (
-    <form onSubmit={pay} className="mt-6 space-y-6">
-      <PaymentElement options={{ layout: "tabs" }} />
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      <button type="submit" disabled={!stripe || busy} className="flex h-14 w-full items-center justify-center rounded-full bg-ember text-lg font-medium text-white hover:bg-ember-dark disabled:bg-smoke">
-        {busy ? "Processing…" : `Pay ${formatCents(order.totalCents)}`}
-      </button>
-    </form>
-  );
-}
-
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
       <h2 className="mb-4 font-display text-2xl">{title}</h2>
       {children}
     </section>
-  );
-}
-
-function Choice({ name, checked, disabled, onChange, small, children }: { name: string; checked: boolean; disabled?: boolean; onChange: () => void; small?: boolean; children: React.ReactNode }) {
-  return (
-    <label
-      className={cn(
-        "flex cursor-pointer items-center gap-2 rounded-full border px-5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ember",
-        small ? "h-10 text-sm" : "h-12",
-        checked ? "border-char bg-char text-bone" : "border-ash bg-paper hover:border-char",
-        disabled && "cursor-not-allowed opacity-40",
-      )}
-    >
-      <input type="radio" name={name} checked={checked} disabled={disabled} onChange={onChange} className="sr-only" />
-      {children}
-    </label>
   );
 }
 

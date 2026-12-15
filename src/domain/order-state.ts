@@ -4,7 +4,7 @@
  */
 import type { OrderStatus, OrderType, PaymentMethod, PaymentStatus, StaffRole } from "@/types/database";
 
-export type OrderFacts = { status: OrderStatus; type: OrderType; payment_method: PaymentMethod; payment_status: PaymentStatus };
+export type OrderFacts = { status: OrderStatus; type: OrderType; payment_method: PaymentMethod; payment_status: PaymentStatus; is_held?: boolean };
 
 const KITCHEN: StaffRole[] = ["owner", "manager", "chef"];
 const FRONT: StaffRole[] = ["owner", "manager", "waiter", "cashier"];
@@ -34,7 +34,7 @@ export function nextStatus(o: Pick<OrderFacts, "status" | "type">): OrderStatus 
 }
 
 export function canAdvance(o: OrderFacts, role: StaffRole): boolean {
-  if (o.payment_method === "card" && o.payment_status !== "paid") return false;
+  if (o.is_held || (o.payment_method === "card" && o.payment_status !== "paid")) return false;
   switch (nextStatus(o)) {
     case "accepted": return true;
     case "preparing":
@@ -54,7 +54,7 @@ export function canCancel(o: OrderFacts, role: StaffRole): boolean {
 }
 
 export const canTakePayment = (o: OrderFacts, role: StaffRole) =>
-  o.payment_method === "counter" && o.payment_status === "unpaid" && o.status !== "cancelled" && FRONT.includes(role);
+  !o.is_held && o.payment_method === "counter" && o.payment_status === "unpaid" && o.status !== "cancelled" && FRONT.includes(role);
 
 /** A cancelled order whose card payment still has to go back. */
 export const canRefund = (o: OrderFacts, role: StaffRole) =>
@@ -69,7 +69,7 @@ export type Timing = { elapsedSeconds: number; level: "ok" | "soon" | "late"; sc
  * Amber at two thirds of the late threshold, red at the threshold.
  */
 export function ticketTiming(
-  o: { created_at: string; pickup_at: string; is_asap: boolean },
+  o: { created_at: string; pickup_at: string; is_asap: boolean; is_held?: boolean },
   now: Date,
   opts: { leadMinutes: number; lateMinutes: number },
 ): Timing {
@@ -80,7 +80,7 @@ export function ticketTiming(
   return {
     elapsedSeconds,
     level: elapsedSeconds >= late ? "late" : elapsedSeconds >= (late * 2) / 3 ? "soon" : "ok",
-    scheduledLater: now.getTime() < start,
+    scheduledLater: Boolean(o.is_held) || now.getTime() < start,
   };
 }
 

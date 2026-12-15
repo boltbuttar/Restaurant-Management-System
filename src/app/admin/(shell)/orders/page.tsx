@@ -60,7 +60,8 @@ async function OrdersPage({ searchParams }: PageProps<"/admin/orders">) {
               <Link href={`/admin/orders/${o.id}`} className="min-w-44 flex-1 hover:text-ember">
                 <span className="font-semibold tabular">#{o.order_number}</span> <span>{o.customer_name}</span>
                 <span className="block text-sm text-smoke">
-                  {view === "active" ? `Pickup ${formatSlot(new Date(o.pickup_at), now, settings.timeZone)}` :
+                  {o.table_label && o.table_label !== o.customer_name && `${o.table_label}, `}
+                  {view === "active" && (o.is_held || o.type === "pickup") ? `${o.is_held ? "Pre-order for" : "Pickup"} ${formatSlot(new Date(o.pickup_at), now, settings.timeZone)}` :
                     new Intl.DateTimeFormat("en-US", { timeZone: settings.timeZone, dateStyle: "medium", timeStyle: "short" }).format(new Date(o.created_at))}
                 </span>
               </Link>

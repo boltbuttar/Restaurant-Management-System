@@ -52,6 +52,10 @@ export type PublicLocation = {
   serviceChargeBps: number;
   ordering: { enabled: boolean; leadMinutes: number; intervalMinutes: number; horizonHours: number };
   reservations: ReservationRules;
+  /** Guests may order from the QR code on their table. */
+  tableOrdering: boolean;
+  /** Guests may join the waitlist from their own phone. */
+  onlineWaitlist: boolean;
 };
 
 export type PublicMenu = {
@@ -73,6 +77,11 @@ export function readOrdering(settings: unknown): PublicLocation["ordering"] {
     intervalMinutes: [5, 10, 15, 20, 30].includes(s.slotIntervalMinutes as number) ? (s.slotIntervalMinutes as number) : 15,
     horizonHours: num(s.pickupHorizonHours, 24, 1, 72),
   };
+}
+
+export function readDineIn(settings: unknown) {
+  const s = (settings && typeof settings === "object" ? settings : {}) as Record<string, unknown>;
+  return { tableOrdering: s.tableOrdering !== false, onlineWaitlist: s.onlineWaitlist !== false };
 }
 
 /**
@@ -178,6 +187,7 @@ export async function loadMenu(): Promise<PublicMenu | null> {
       serviceChargeBps: l.service_charge_bps,
       ordering: readOrdering(l.settings),
       reservations: readReservationRules(l.settings),
+      ...readDineIn(l.settings),
     },
     hours: hours.data!.map((h) => ({ weekday: h.weekday, opensAt: h.opens_at, closesAt: h.closes_at })),
     closures: closures.data!.map((c) => c.closed_on),

@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { streamed } from "@/components/admin/page-skeleton";
 import { ReservationActions, ReservationBadge } from "@/components/admin/reservation-actions";
-import { Card, PageHeader } from "@/components/ui";
+import { VisitOrderList } from "@/components/admin/visit-order-list";
+import { ButtonLink, Card, PageHeader } from "@/components/ui";
 import { formatDay, guests } from "@/domain/availability";
 import { formatClock, localDateKey } from "@/domain/hours";
 import { FRONT_ROLES } from "@/domain/reservation-state";
 import { localClock } from "@/domain/schedule";
 import { formatUsPhone } from "@/lib/format";
 import { requireStaff } from "@/server/auth";
-import { getBookingSettings, getReservation, getTables } from "@/server/queries/reservations";
+import { getBookingSettings, getReservation, getTables, getVisitOrders } from "@/server/queries/reservations";
 import { ReservationForm } from "../reservation-form";
 
 export const metadata: Metadata = { title: "Reservation" };
@@ -20,13 +21,16 @@ async function ReservationPage({ params }: PageProps<"/admin/reservations/[id]">
   const staff = await requireStaff(...FRONT_ROLES);
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const [r, settings, tables] = await Promise.all([getReservation(staff.locationId, id), getBookingSettings(staff.locationId), getTables(staff.locationId, true)]);
+  const [r, settings, tables, orders] = await Promise.all([
+    getReservation(staff.locationId, id), getBookingSettings(staff.locationId), getTables(staff.locationId, true), getVisitOrders(id),
+  ]);
   if (!r) notFound();
   const tz = settings.timeZone;
   const at = new Date(r.starts_at);
   const { minutes } = localClock(at, tz);
   const date = localDateKey(at, tz);
   const stamp = (iso: string) => new Intl.DateTimeFormat("en-US", { timeZone: tz, dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+  const hasBill = r.status === "seated" || r.status === "completed";
   const editable = r.status === "pending" || r.status === "confirmed";
 
   return (
@@ -35,7 +39,7 @@ async function ReservationPage({ params }: PageProps<"/admin/reservations/[id]">
         title={r.guest_name}
         description={`${formatDay(at, tz)}, ${formatClock(at, tz)}, ${guests(r.party_size)}. ${SOURCE[r.source]} ${stamp(r.created_at)}.`}
         back={{ href: `/admin/reservations?date=${date}`, label: "Reservations" }}
-        actions={<><ReservationBadge status={r.status} /><ReservationActions reservation={r} now={new Date().getTime()} /></>}
+        actions={<><ReservationBadge status={r.status} />{hasBill && <ButtonLink size="sm" href={`/admin/floor/visit/${id}`}>Open bill</ButtonLink>}<ReservationActions reservation={r} now={new Date().getTime()} /></>}
       />
       {editable ? (
         <ReservationForm
@@ -67,6 +71,11 @@ async function ReservationPage({ params }: PageProps<"/admin/reservations/[id]">
             {r.completed_at && <Row label="Left">{stamp(r.completed_at)}</Row>}
             {r.cancelled_at && <Row label="Cancelled">{[stamp(r.cancelled_at), r.cancel_reason].filter(Boolean).join(": ")}</Row>}
           </dl>
+        </Card>
+      )}
+      {orders.length > 0 && !hasBill && (
+        <Card title="Pre-ordered food" className="mt-6">
+          <VisitOrderList orders={orders} role={staff.role} timeZone={tz} />
         </Card>
       )}
     </>

@@ -110,7 +110,7 @@ export function KitchenScreen({ initial, locationId, role, settings }: { initial
           <ul className="mt-3 grid gap-2 md:grid-cols-3">
             {later.map(({ o, items }) => (
               <li key={o.id} className="rounded-xl bg-bone/10 p-4">
-                <p className="text-lg font-semibold">#{o.order_number} · {formatSlot(new Date(o.pickup_at), now, settings.timeZone)}</p>
+                <p className="text-lg font-semibold">#{o.order_number} · {formatSlot(new Date(o.pickup_at), now, settings.timeZone)}{o.is_held && " · cook when seated"}</p>
                 <p className="text-bone/75">{items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
               </li>
             ))}
@@ -159,7 +159,9 @@ function Ticket({ order: o, items, timing, role, allStations, settings, now, onD
             </span>
           )}
           <span className="block text-sm">
-            {o.is_asap ? "ASAP" : formatSlot(new Date(o.pickup_at), now, settings.timeZone)} · {o.customer_name.split(" ")[0]}
+            {o.table_label
+              ? <><strong className="text-xl">{o.table_label}</strong>{o.customer_name !== o.table_label && ` · ${o.customer_name.split(" ")[0]}`}</>
+              : <>{o.is_asap ? "ASAP" : formatSlot(new Date(o.pickup_at), now, settings.timeZone)} · {o.customer_name.split(" ")[0]}</>}
           </span>
         </p>
       </div>
@@ -208,7 +210,7 @@ function Ticket({ order: o, items, timing, role, allStations, settings, now, onD
           )}
         </div>
       )}
-      {ready && o.payment_status === "unpaid" && <p className="px-4 pb-3 text-lg font-medium text-ember">Payment due at the counter</p>}
+      {ready && o.type === "pickup" && o.payment_status === "unpaid" && <p className="px-4 pb-3 text-lg font-medium text-ember">Payment due at the counter</p>}
     </li>
   );
 }

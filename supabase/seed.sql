@@ -154,7 +154,8 @@ on conflict do nothing;
 -- ---------------------------------------------------------------------------
 update public.locations
    set settings = '{"reservations": {"enabled": true, "leadMinutes": 60, "horizonDays": 60, "slotMinutes": 15,
-                     "autoConfirmMaxParty": 6, "maxCoversPerSlot": 24, "lastSeatingMinutes": 60}}'::jsonb || settings
+                     "autoConfirmMaxParty": 6, "maxCoversPerSlot": 24, "lastSeatingMinutes": 60},
+                     "tableOrdering": true, "onlineWaitlist": true}'::jsonb || settings
  where id = '00000000-0000-4000-8000-000000000001';
 
 insert into public.dining_tables (id, location_id, label, area, seats_min, seats_max, shape, x, y, w, h)

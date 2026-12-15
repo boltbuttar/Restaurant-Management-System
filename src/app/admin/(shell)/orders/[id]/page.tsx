@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { OrderActions } from "../order-actions";
@@ -7,6 +8,7 @@ import { streamed } from "@/components/admin/page-skeleton";
 import { LiveRefresh } from "@/components/ops/live-refresh";
 import { Card, PageHeader } from "@/components/ui";
 import { formatCents } from "@/domain/money";
+import { FRONT_ROLES } from "@/domain/reservation-state";
 import { STATUS_LABEL } from "@/domain/order-state";
 import { formatUsPhone } from "@/lib/format";
 import { requireStaff } from "@/server/auth";
@@ -52,9 +54,13 @@ async function OrderPage({ params }: PageProps<"/admin/orders/[id]">) {
         <div className="space-y-6">
           <Card title="Guest">
             <p className="font-medium">{o.customer_name}</p>
-            <p className="text-sm break-words"><a href={`mailto:${o.customer_email}`} className="text-ember hover:underline">{o.customer_email}</a></p>
+            {o.customer_email && <p className="text-sm break-words"><a href={`mailto:${o.customer_email}`} className="text-ember hover:underline">{o.customer_email}</a></p>}
             {o.customer_phone && <p className="text-sm"><a href={`tel:${o.customer_phone}`} className="text-ember hover:underline">{formatUsPhone(o.customer_phone)}</a></p>}
-            <p className="mt-3 text-sm">Pickup {o.is_asap ? "ASAP, about" : ""} {when(o.pickup_at)}</p>
+            {o.type === "pickup" && <p className="mt-3 text-sm">Pickup {o.is_asap ? "ASAP, about" : ""} {when(o.pickup_at)}</p>}
+            {o.type === "dine_in" && <p className="mt-3 text-sm">{o.is_held ? `Pre-ordered for ${when(o.pickup_at)}. Cooking starts when they're seated.` : o.table_label}</p>}
+            {o.reservation_id && FRONT_ROLES.includes(staff.role) && (
+              <p className="text-sm"><Link href={`/admin/floor/visit/${o.reservation_id}`} className="text-ember hover:underline">{o.is_held ? "Open reservation" : "Open bill"}</Link></p>
+            )}
             {o.notes && <p className="mt-3 text-sm text-ember">“{o.notes}”</p>}
           </Card>
           <Card title="Timeline">

@@ -8,7 +8,7 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
 }
 
 const PAY: Record<PaymentStatus, string> = {
-  unpaid: "Due at counter",
+  unpaid: "Unpaid",
   pending: "Awaiting card",
   paid: "Paid",
   failed: "Card failed",
@@ -19,5 +19,5 @@ export function PaymentBadge({ method, status, cancelled = false }: { method: Pa
   if (cancelled && status !== "paid" && status !== "refunded" && status !== "partially_refunded") return <Badge>Not charged</Badge>;
   if (cancelled && status === "paid") return <Badge tone="danger">Refund due</Badge>;
   const tone = status === "paid" ? "ok" : status === "failed" ? "danger" : status === "unpaid" || status === "pending" ? "warn" : "neutral";
-  return <Badge tone={tone}>{status === "paid" ? (method === "card" ? "Paid by card" : "Paid at counter") : PAY[status]}</Badge>;
+  return <Badge tone={tone}>{status === "paid" ? (method === "card" ? "Paid by card" : "Paid in person") : PAY[status]}</Badge>;
 }

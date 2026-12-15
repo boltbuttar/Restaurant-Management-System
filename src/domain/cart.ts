@@ -132,7 +132,7 @@ export function priceCart(input: PriceCartInput): PriceCartResult {
     }
     const inWindow = !item.categoryWindow || isWindowActive(item.categoryWindow, input.pickupAt, input.timeZone);
     if (!item.categoryActive || !inWindow) {
-      errors.push({ line: index, message: `${item.name} isn't available at your pickup time.` });
+      errors.push({ line: index, message: `${item.name} isn't served at that time.` });
       return;
     }
     const selectionErrors = validateSelection(item, line.optionIds);

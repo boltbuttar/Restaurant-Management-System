@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Preorders } from "@/components/site/preorders";
 import { ManageReservation } from "@/components/site/manage-reservation";
 import { formatDay, guests } from "@/domain/availability";
 import { formatClock } from "@/domain/hours";
 import { formatAddress, formatUsPhone } from "@/lib/format";
+import { getPreorders } from "@/server/dine-in";
 import { getPublicMenu } from "@/server/public-menu";
 import { getGuestReservation, type GuestReservation } from "@/server/reservations";
 
@@ -42,6 +44,7 @@ async function Reservation({ params }: PageProps<"/reservation/[token]">) {
   const { token } = await params;
   const [r, menu] = await Promise.all([getGuestReservation(token), getPublicMenu()]);
   if (!r || !menu) notFound();
+  const preorders = r.status === "confirmed" ? await getPreorders(token) : [];
   const l = menu.location;
   const at = new Date(r.starts_at);
   const { title, note } = headline(r, r.guest_name.split(" ")[0]);
@@ -73,6 +76,8 @@ async function Reservation({ params }: PageProps<"/reservation/[token]">) {
           <Link href="/reserve" className="mt-8 inline-flex h-12 items-center rounded-full bg-ember px-6 font-medium text-white hover:bg-ember-dark">Book another table</Link>
         )
       )}
+
+      {upcoming && r.status === "confirmed" && <Preorders token={token} orders={preorders} />}
 
       <p className="mt-10 text-sm text-smoke">
         {l.phone && <>Questions? Call <a className="text-ember underline-offset-4 hover:underline" href={`tel:${l.phone}`}>{formatUsPhone(l.phone)}</a>. </>}
