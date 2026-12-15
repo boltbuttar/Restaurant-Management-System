@@ -60,6 +60,7 @@ async function Reservation({ params }: PageProps<"/reservation/[token]">) {
       <dl className={`mt-10 grid gap-x-8 gap-y-5 rounded-3xl bg-paper p-6 sm:grid-cols-2 ${r.status === "cancelled" ? "text-smoke line-through" : ""}`}>
         <Detail label="When">{formatDay(at, l.timezone)}<br />{formatClock(at, l.timezone)}</Detail>
         <Detail label="Who">{guests(r.party_size)}<br />{r.guest_name}</Detail>
+        {r.table && <Detail label="Your table">Table {r.table}</Detail>}
         <Detail label="Where">{a.street}<br />{a.cityLine}</Detail>
         {r.notes && <Detail label="Your note">{r.notes}</Detail>}
       </dl>
@@ -67,7 +68,7 @@ async function Reservation({ params }: PageProps<"/reservation/[token]">) {
       {upcoming ? (
         <ManageReservation
           token={token}
-          reservation={{ party: r.party_size, at: at.toISOString(), notes: r.notes ?? "" }}
+          reservation={{ party: r.party_size, at: at.toISOString(), notes: r.notes ?? "", table: r.table }}
           config={{ hours: menu.hours, closures: menu.closures, timeZone: l.timezone, rules: l.reservations, phone: l.phone }}
           canChange={l.reservations.enabled}
         />

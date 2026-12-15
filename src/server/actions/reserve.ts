@@ -6,10 +6,10 @@
  */
 import { randomUUID } from "node:crypto";
 import { after } from "next/server";
-import type { Slot } from "@/domain/availability";
+import { tableChoices, type Slot, type TableChoice } from "@/domain/availability";
 import { localDateKey } from "@/domain/hours";
 import { createServiceClient } from "@/lib/supabase/service";
-import { availabilitySchema, bookingSchema, changeSchema, type BookingInput, type ChangeInput } from "@/lib/validation/reservation";
+import { availabilitySchema, bookingSchema, changeSchema, floorSchema, type BookingInput, type ChangeInput } from "@/lib/validation/reservation";
 import { fail, ok, zodFieldErrors, type ActionResult } from "../action-result";
 import { getPublicMenu, loadMenu } from "../public-menu";
 import { clientIp, rateLimit } from "../rate-limit";
@@ -17,6 +17,7 @@ import { getGuestReservation, loadSlots, manageToken, sendReservationEmail, toke
 
 const OFF = "Online reservations are paused right now. Please call us.";
 const TAKEN = "That time was just taken. Please pick another.";
+const TABLE_TAKEN = "That table was just taken. Please choose another one.";
 const NOT_FOUND = "We can't find this reservation.";
 const DETAIL: Record<string, string> = {
   no_table: TAKEN,
@@ -47,10 +48,28 @@ export async function getAvailability(input: { date: string; party: number; toke
     if (!menu?.location.reservations.enabled) return fail(OFF);
     // When changing a booking, its own table doesn't count as taken.
     const own = p.data.token ? await getGuestReservation(p.data.token) : null;
-    return ok(await loadSlots(menu, { party: p.data.party, dateKey: p.data.date, ignoreId: own?.id }));
+    const { slots, maxParty } = await loadSlots(menu, { party: p.data.party, dateKey: p.data.date, ignoreId: own?.id });
+    return ok({ slots, maxParty });
   } catch (e) {
     console.error("[reserve] availability:", (e as Error).message);
     return fail("We can't load times right now. Please try again, or call us.");
+  }
+}
+
+/** The floor at one time, so the guest can choose a table. Booking re-checks the choice. */
+export async function getFloorChoices(input: { at: string; party: number }): Promise<ActionResult<TableChoice[]>> {
+  const p = floorSchema.safeParse(input);
+  if (!p.success) return fail("Choose a time first.");
+  if (!(await rateLimit("availability", await clientIp(), 300, 600))) return fail("Too many requests. Please wait a minute.");
+  try {
+    const menu = await getPublicMenu();
+    if (!menu?.location.reservations.enabled) return fail(OFF);
+    const at = new Date(p.data.at);
+    const { load } = await loadSlots(menu, { party: p.data.party, dateKey: localDateKey(at, menu.location.timezone) });
+    return ok(load ? tableChoices(load, p.data.party, at, menu.location.reservations.turnTimes) : []);
+  } catch (e) {
+    console.error("[reserve] floor:", (e as Error).message);
+    return fail("We can't load the floor plan right now. You can still book, and we'll choose a table for you.");
   }
 }
 
@@ -87,7 +106,10 @@ export async function createReservation(input: BookingInput): Promise<ActionResu
     },
     p_token_hash: tokenHash(token),
     p_max_covers: rules.maxCoversPerSlot,
+    p_table: d.tableId,
   });
+  // The time is still fine, only this table isn't.
+  if (d.tableId && (error?.details === "table_taken" || error?.details === "bad_table")) return fail(TABLE_TAKEN, { table: TABLE_TAKEN });
   if (error) return bookingError(error);
   after(() => sendReservationEmail(id, pending ? "requested" : "confirmed"));
   return ok({ token });

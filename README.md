@@ -2,7 +2,7 @@
 
 A restaurant platform for the US market: an SEO-friendly customer website, a Shopify-style admin, and live kitchen and pickup screens. The demo restaurant is the fictional **Lumen Kitchen** in Austin, TX.
 
-> **Status: all 6 phases are built.** It has been tested against a local PostgreSQL and a stand-in for Supabase, not yet against live Supabase, Stripe or Resend accounts: do a test order, a reservation and a test email after connecting yours.
+> **Status: all 6 phases are built, and a demo runs at https://lumen-kitchen.vercel.app** (Vercel + Supabase through the Vercel Marketplace). Stripe and Resend are not connected there yet: do a test card order and a test email after adding their keys.
 > See [docs/01-architecture.md](docs/01-architecture.md) for how it fits together and [docs/02-design-direction.md](docs/02-design-direction.md) for the design.
 
 ## What Phase 1 includes
@@ -73,6 +73,7 @@ $$);
 |---|---|
 | Booking page `/reserve` | Party size, day and live free times (refreshed every 30 seconds). Static, indexable page with `ReserveAction` structured data |
 | No double booking | Postgres refuses overlapping bookings on a table (`EXCLUDE` constraint). Booking also runs under a lock that picks the smallest table that fits. Tested with 12 simultaneous requests |
+| Choose a table | After picking a time, guests see your real floor plan as a dining room and tap the table they want, or let the app choose. Only free tables of the right size can be picked. Staff see "guest's choice" on the booking |
 | Rules | Opening hours, closures, notice, how far ahead, turn time by party size, guests per time slot, last seating before closing. Larger parties (over 6) hold a table but wait for staff approval |
 | Guest link `/reservation/[token]` | Change or cancel without an account. Only a hash of the link is stored |
 | Email | Requested, confirmed, changed, cancelled, declined, and a reminder the day before (once, in daytime). SMS is off because no provider is free |
@@ -197,6 +198,7 @@ npm run dev        # http://localhost:3000 → "Staff sign in" → /admin
 | `npm run test:db` | Starts a throwaway PostgreSQL (`embedded-postgres`, no Docker), applies a small Supabase shim + every migration + seed, then tests RLS and SQL functions |
 | `npm run typecheck` / `lint` | TypeScript and ESLint |
 | `npm run seed:staff` | Create staff logins (see above) |
+| `npm run seed:photos` | Upload the demo dish photos (sources in `supabase/photos/CREDITS.md`) |
 | `npm run db:push` | Apply migrations to the linked project |
 | `npm run db:types` | Regenerate `src/types/database.ts` from the linked project |
 
@@ -257,7 +259,8 @@ See [docs/01-architecture.md §8](docs/01-architecture.md). The important ones:
 - "Text them" on the waitlist opens the messaging app on the staff member's own device. Automatic SMS needs a paid provider.
 - Waits are estimates from average turn times, not promises.
 - Reminders that fail to send (for example over the email limit) are logged, not retried.
-- Seeded dishes have no photos; upload them in the admin and the site picks them up.
+- The Italian demo dishes have stock photos (`npm run seed:photos`); the Texas dishes have none. Replace them with photos of your own food in the admin.
+- The area photos on the booking page (`public/rooms`) belong to the demo areas "Main room" and "Patio". Other areas show without a photo.
 - Sold-out, price and text changes show on the site at once. Scheduled blog posts appear within about an hour of their time.
 - Closing a day doesn't cancel its reservations. The app tells you how many there are, so someone can contact the guests.
 - The order export stops at 50,000 orders per file. Split longer ranges.

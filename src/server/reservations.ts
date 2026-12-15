@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, createHmac } from "node:crypto";
-import { addDays, availableSlots, formatDay, guests, maxOnlineParty, zonedTime, type BookingLoad, type Slot } from "@/domain/availability";
+import { addDays, availableSlots, formatDay, guests, maxOnlineParty, zonedTime, type FloorLoad, type Slot } from "@/domain/availability";
 import { formatClock, localDateKey } from "@/domain/hours";
 import { publicEnv } from "@/lib/env";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -30,6 +30,8 @@ export type GuestReservation = {
   starts_at: string;
   guest_name: string;
   notes: string | null;
+  /** "4, Main room": only when the guest chose the table. */
+  table: string | null;
 };
 
 export async function getGuestReservation(token: string): Promise<GuestReservation | null> {
@@ -44,11 +46,11 @@ export async function loadSlots(
   menu: PublicMenu,
   q: { party: number; dateKey: string; ignoreId?: string; graceMinutes?: number },
   now = new Date(),
-): Promise<{ slots: Slot[]; maxParty: number }> {
+): Promise<{ slots: Slot[]; maxParty: number; load: FloorLoad | null }> {
   const { timezone: timeZone, reservations: rules, id } = menu.location;
   const today = localDateKey(now, timeZone);
   // Never query for dates we wouldn't offer anyway.
-  if (q.dateKey < today || q.dateKey > addDays(today, rules.horizonDays)) return { slots: [], maxParty: 0 };
+  if (q.dateKey < today || q.dateKey > addDays(today, rules.horizonDays)) return { slots: [], maxParty: 0, load: null };
   const { data, error } = await createServiceClient().rpc("get_booking_load", {
     p_location: id,
     p_from: zonedTime(q.dateKey, 0, timeZone).toISOString(),
@@ -57,12 +59,12 @@ export async function loadSlots(
     p_ignore: q.ignoreId ?? null,
   });
   if (error) throw error;
-  const load = data as unknown as BookingLoad;
+  const load = data as unknown as FloorLoad;
   const slots = availableSlots(
     { hours: menu.hours, closures: new Set(menu.closures), timeZone, now, load, party: q.party, dateKey: q.dateKey, graceMinutes: q.graceMinutes },
     rules,
   );
-  return { slots, maxParty: maxOnlineParty(load) };
+  return { slots, maxParty: maxOnlineParty(load), load };
 }
 
 // -------------------------------------------------------------------- emails

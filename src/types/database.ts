@@ -267,6 +267,7 @@ export type Database = {
           guest_phone: string | null;
           notes: string | null;
           staff_notes: string | null;
+          table_requested: boolean;
           manage_token_hash: string | null;
           reminder_sent_at: string | null;
           seated_at: string | null;
@@ -367,7 +368,7 @@ export type Database = {
       get_kitchen_orders: { Args: { p_location: string }; Returns: Json };
       get_pickup_board: { Args: { p_location: string }; Returns: Json };
       book_reservation: {
-        Args: { p_location: string; p_id: string; p_data: Json; p_token_hash: string; p_max_covers: number };
+        Args: { p_location: string; p_id: string; p_data: Json; p_token_hash: string; p_max_covers: number; p_table?: string | null };
         Returns: undefined;
       };
       guest_change_reservation: {

@@ -12,6 +12,7 @@
     "test:unit": "vitest run --project unit",
     "test:db": "vitest run --project db",
     "seed:staff": "tsx scripts/create-staff.ts",
+    "seed:photos": "tsx scripts/upload-photos.ts",
     "db:push": "supabase db push",
     "db:types": "supabase gen types typescript --linked --schema public > src/types/database.ts"
   },

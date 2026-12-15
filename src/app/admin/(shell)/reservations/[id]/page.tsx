@@ -37,7 +37,7 @@ async function ReservationPage({ params }: PageProps<"/admin/reservations/[id]">
     <>
       <PageHeader
         title={r.guest_name}
-        description={`${formatDay(at, tz)}, ${formatClock(at, tz)}, ${guests(r.party_size)}. ${SOURCE[r.source]} ${stamp(r.created_at)}.`}
+        description={`${formatDay(at, tz)}, ${formatClock(at, tz)}, ${guests(r.party_size)}.${r.table_requested ? " The guest chose this table." : ""} ${SOURCE[r.source]} ${stamp(r.created_at)}.`}
         back={{ href: `/admin/reservations?date=${date}`, label: "Reservations" }}
         actions={<><ReservationBadge status={r.status} />{hasBill && <ButtonLink size="sm" href={`/admin/floor/visit/${id}`}>Open bill</ButtonLink>}<ReservationActions reservation={r} now={new Date().getTime()} /></>}
       />

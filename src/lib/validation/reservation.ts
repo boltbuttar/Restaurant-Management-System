@@ -14,6 +14,8 @@ const phone = (required: boolean) =>
 
 export const availabilitySchema = z.object({ date: dateKey, party, token: z.string().max(64).optional() });
 
+export const floorSchema = z.object({ party, at: z.iso.datetime() });
+
 export const bookingSchema = z.object({
   party,
   at: z.iso.datetime("Choose a time."),
@@ -22,6 +24,8 @@ export const bookingSchema = z.object({
   // Required: it's how we reach a guest whose table is waiting.
   phone: phone(true),
   notes: z.string().trim().max(500).default(""),
+  /** The table the guest chose; null = we choose one. */
+  tableId: z.uuid().nullable().default(null),
 });
 
 export const changeSchema = bookingSchema.pick({ party: true, at: true, notes: true });

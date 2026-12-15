@@ -95,6 +95,22 @@ export type BookingLoad = {
   arrivals: { at: string; covers: number }[];
 };
 
+/** A bookable table with its place on the floor (24 x 16 cells). */
+export type FloorTable = BookingLoad["tables"][number] & { label: string; area: string; shape: "square" | "round"; x: number; y: number; w: number; h: number };
+export type FloorLoad = Omit<BookingLoad, "tables"> & { tables: FloorTable[] };
+
+/** Why a table can or can't be chosen: free, booked then, or the wrong size. */
+export type TableState = "free" | "taken" | "small" | "large";
+export type TableChoice = FloorTable & { state: TableState };
+
+/** Every table on the floor, with its state for one party at one time. */
+export function tableChoices(load: FloorLoad, party: number, at: Date, turnTimes: Record<string, number>): TableChoice[] {
+  const from = at.getTime();
+  const to = from + turnMinutes(turnTimes, party) * MIN;
+  const taken = new Set(load.busy.filter((b) => Date.parse(b.from) < to && Date.parse(b.to) > from).map((b) => b.table));
+  return load.tables.map((t) => ({ ...t, state: party > t.max ? "small" : party < t.min ? "large" : taken.has(t.id) ? "taken" : "free" }));
+}
+
 export type Slot = { at: string; available: boolean };
 
 /** Bookable times for a party on a date. Past and short-notice times are left out; full ones are kept, marked unavailable. */

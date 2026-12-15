@@ -97,7 +97,7 @@ async function ReservationsPage({ searchParams }: PageProps<"/admin/reservations
                 <Link href={`/admin/reservations/${r.id}`} className="min-w-44 flex-1 hover:text-ember">
                   <span className="font-medium">{r.guest_name}</span>, {guests(r.party_size)}
                   <span className="block text-sm text-smoke">
-                    {[`Table ${(links.get(r.id) ?? []).map((t) => label.get(t) ?? "?").join(" + ")}`, formatUsPhone(r.guest_phone), r.notes && `“${r.notes}”`, r.staff_notes].filter(Boolean).join(" · ")}
+                    {[`Table ${(links.get(r.id) ?? []).map((t) => label.get(t) ?? "?").join(" + ")}${r.table_requested ? " (guest's choice)" : ""}`, formatUsPhone(r.guest_phone), r.notes && `“${r.notes}”`, r.staff_notes].filter(Boolean).join(" · ")}
                   </span>
                 </Link>
                 <ReservationBadge status={r.status} />

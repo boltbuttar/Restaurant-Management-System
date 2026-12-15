@@ -14,7 +14,7 @@ export async function getBookingSettings(locationId: string) {
 export async function listReservations(locationId: string, from: string, days: number, timeZone: string) {
   const { data, error } = await (await createClient())
     .from("reservations")
-    .select("id, party_size, starts_at, ends_at, status, source, guest_name, guest_phone, notes, staff_notes")
+    .select("id, party_size, starts_at, ends_at, status, source, guest_name, guest_phone, notes, staff_notes, table_requested")
     .eq("location_id", locationId)
     .gte("starts_at", zonedTime(from, 0, timeZone).toISOString())
     .lt("starts_at", zonedTime(addDays(from, days), 0, timeZone).toISOString())

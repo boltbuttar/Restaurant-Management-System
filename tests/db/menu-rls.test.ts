@@ -44,8 +44,8 @@ describe("seed", () => {
     await withClaims(url, null, async (c) => {
       const cats = await c.query("select count(*)::int as n from public.menu_categories");
       const items = await c.query("select count(*)::int as n from public.menu_items");
-      expect(cats.rows[0].n).toBe(7);
-      expect(items.rows[0].n).toBe(23);
+      expect(cats.rows[0].n).toBe(12);
+      expect(items.rows[0].n).toBe(42);
     });
   });
 });

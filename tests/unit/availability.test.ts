@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, availableSlots, maxOnlineParty, readReservationRules, seatingTimes, turnMinutes, zonedTime, type BookingLoad } from "@/domain/availability";
+import { addDays, availableSlots, tableChoices, maxOnlineParty, readReservationRules, seatingTimes, turnMinutes, zonedTime, type BookingLoad } from "@/domain/availability";
 import { canMove, floorState, type FloorBooking } from "@/domain/reservation-state";
 
 const tz = "America/Chicago";
@@ -90,5 +90,19 @@ describe("states", () => {
     expect(canMove("pending", "seated")).toBe(false);
     expect(canMove("seated", "confirmed")).toBe(true);
     expect(canMove("cancelled", "confirmed")).toBe(false);
+  });
+});
+
+describe("tableChoices", () => {
+  const spot = { area: "Main room", shape: "round" as const, x: 0, y: 0, w: 3, h: 3 };
+  const tables = [{ id: "a", min: 1, max: 2, label: "1", ...spot }, { id: "b", min: 2, max: 4, label: "2", ...spot }, { id: "c", min: 6, max: 10, label: "3", ...spot }];
+  const states = (party: number, start: string, busy: BookingLoad["busy"] = []) =>
+    tableChoices({ tables, busy, arrivals: [] }, party, new Date(start), { "2": 90, "4": 105 }).map((t) => t.state);
+
+  it("marks tables that are too small, too large or booked", () => {
+    const busy = [{ table: "b", from: "2026-12-15T20:00:00Z", to: "2026-12-15T21:30:00Z" }];
+    expect(states(2, "2026-12-15T18:30:00Z", busy)).toEqual(["free", "free", "large"]); // leaves just in time
+    expect(states(2, "2026-12-15T18:45:00Z", busy)).toEqual(["free", "taken", "large"]);
+    expect(states(4, "2026-12-15T21:30:00Z", busy)).toEqual(["small", "free", "large"]);
   });
 });

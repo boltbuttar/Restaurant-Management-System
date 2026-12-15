@@ -12,13 +12,13 @@ const sha = (t: string) => createHash("sha256").update(t, "utf8").digest();
 const AT = "2030-06-04T23:00:00Z"; // a Tuesday, 6 PM in Austin
 const later = (iso: string, min: number) => new Date(Date.parse(iso) + min * 60_000).toISOString();
 
-type Book = { party?: number; at?: string; token?: string; max?: number; status?: string };
-async function book(c: pg.PoolClient | pg.Client, { party = 2, at = AT, token, max = 0, status = "confirmed" }: Book = {}) {
+type Book = { party?: number; at?: string; token?: string; max?: number; status?: string; table?: string | null };
+async function book(c: pg.PoolClient | pg.Client, { party = 2, at = AT, token, max = 0, status = "confirmed", table = null }: Book = {}) {
   const id = randomUUID();
-  await c.query("select public.book_reservation($1, $2, $3, $4, $5)", [
+  await c.query("select public.book_reservation($1, $2, $3, $4, $5, $6)", [
     LOCATION_ID, id,
     { party_size: party, starts_at: at, status, guest_name: "Ada L", guest_email: "ada@example.test", notes: "Window please" },
-    sha(token ?? id), max,
+    sha(token ?? id), max, table,
   ]);
   return id;
 }
@@ -94,6 +94,50 @@ describe("booking", () => {
       expect(await detail(book(c, { party: 4, max: 6 }))).toBe("slot_full");
       await c.query("rollback to savepoint s");
       await book(c, { party: 2, max: 6 });
+    }));
+});
+
+describe("choosing a table", () => {
+  it("gives the guest the table they chose, and names it on their page", () =>
+    withClaims(url, SERVICE, async (c) => {
+      const id = await book(c, { party: 2, table: T(5), token: "picker" });
+      expect(await tableOf(c, id)).toEqual(["5"]);
+      await book(c, { party: 2, token: "no-choice" });
+      const { rows } = await c.query("select public.get_reservation('picker') ->> 'table' as chosen, public.get_reservation('no-choice') ->> 'table' as ours");
+      expect(rows[0]).toEqual({ chosen: "5, Main room", ours: null });
+    }));
+
+  it("refuses a table that is booked, the wrong size, or not offered online", () =>
+    withClaims(url, SERVICE, async (c) => {
+      await book(c, { party: 2, table: T(5) });
+      await c.query("update public.dining_tables set is_bookable = false where id = $1", [T(6)]);
+      await c.query("savepoint s");
+      for (const [o, code] of [
+        [{ party: 2, table: T(5), at: later(AT, 45) }, "table_taken"],
+        [{ party: 4, table: T(1) }, "bad_table"], // two seats
+        [{ party: 2, table: T(9) }, "bad_table"], // kept for 6 or more
+        [{ party: 2, table: T(6) }, "bad_table"],
+        [{ party: 2, table: randomUUID() }, "bad_table"],
+      ] as const) {
+        expect(await detail(book(c, o))).toBe(code);
+        await c.query("rollback to savepoint s");
+      }
+    }));
+
+  it("lets only the server book", () =>
+    withClaims(url, null, async (c) => {
+      await expect(book(c, { table: T(5) })).rejects.toThrow(/permission denied/);
+    }));
+
+  it("keeps the chosen table when the new time allows it, and moves the party when not", () =>
+    withClaims(url, SERVICE, async (c) => {
+      const move = (at: string) => c.query("select public.guest_change_reservation('mover', 2, $1, null, 'confirmed', 0)", [at]);
+      const id = await book(c, { party: 2, table: T(5), token: "mover" });
+      await book(c, { party: 4, table: T(5), at: later(AT, 300) });
+      await move(later(AT, 60));
+      expect(await tableOf(c, id)).toEqual(["5"]);
+      await move(later(AT, 300));
+      expect(await tableOf(c, id)).toEqual(["1"]);
     }));
 });
 

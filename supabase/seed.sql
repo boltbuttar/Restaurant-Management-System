@@ -29,6 +29,11 @@ on conflict do nothing;
 -- Categories
 -- ---------------------------------------------------------------------------
 insert into public.menu_categories (location_id, name, slug, description, sort) values
+  ('00000000-0000-4000-8000-000000000001', 'Antipasti', 'antipasti', 'Italian small plates to start.', 1),
+  ('00000000-0000-4000-8000-000000000001', 'Pizza', 'pizza', 'Blistered crust, baked to order.', 2),
+  ('00000000-0000-4000-8000-000000000001', 'Pasta & Mains', 'pasta-mains', 'Italian classics, cooked to order.', 3),
+  ('00000000-0000-4000-8000-000000000001', 'Dolci', 'dolci', 'Italian desserts.', 4),
+  ('00000000-0000-4000-8000-000000000001', 'Caffè & Aperitivo', 'caffe-aperitivo', null, 5),
   ('00000000-0000-4000-8000-000000000001', 'Starters', 'starters', 'Small plates to share.', 10),
   ('00000000-0000-4000-8000-000000000001', 'Burgers & Sandwiches', 'burgers-sandwiches', 'Smash burgers on house brioche, served with a pickle.', 20),
   ('00000000-0000-4000-8000-000000000001', 'Bowls & Salads', 'bowls-salads', 'Seasonal produce from Texas farms.', 30),
@@ -48,6 +53,25 @@ insert into public.menu_items (location_id, category_id, name, slug, description
 select '00000000-0000-4000-8000-000000000001', c.id, v.name, v.slug, v.description, v.price,
        v.allergens::text[], v.tags::text[], v.cal, v.combo, v.station, v.sort
   from (values
+    ('antipasti', 'Ricotta & Tomato Bruschetta', 'ricotta-bruschetta', 'Grilled sourdough, whipped ricotta, blistered tomatoes, basil.', 1200, '{milk,wheat}', '{vegetarian}', 340, false, 'cold', 10),
+    ('antipasti', 'Truffle Arancini', 'truffle-arancini', 'Crisp risotto balls, mushroom cream, black truffle, parmesan.', 1500, '{milk,eggs,wheat}', '{}', 520, false, 'fryer', 20),
+    ('antipasti', 'Caprese', 'caprese', 'Baby mozzarella, cherry tomatoes, spinach, herbs.', 1350, '{milk}', '{vegetarian,gluten_free}', 310, false, 'cold', 30),
+    ('antipasti', 'Polpette al Sugo', 'polpette-al-sugo', 'Two large meatballs, tomato sauce, melted mozzarella.', 1550, '{milk,eggs,wheat}', '{}', 610, false, 'kitchen', 40),
+    ('pizza', 'Pizza Margherita', 'pizza-margherita', 'San Marzano tomatoes, mozzarella, basil.', 1800, '{milk,wheat}', '{vegetarian}', 860, false, 'kitchen', 10),
+    ('pizza', 'Pizza Contadina', 'pizza-contadina', 'Sausage, sweet peppers, onion, cherry tomatoes, mozzarella.', 2000, '{milk,wheat}', '{}', 990, false, 'kitchen', 20),
+    ('pasta-mains', 'Spaghetti alla Carbonara', 'spaghetti-carbonara', 'Guanciale, egg yolk, pecorino, black pepper.', 2300, '{milk,eggs,wheat}', '{}', 780, false, 'kitchen', 10),
+    ('pasta-mains', 'Spaghetti, Pancetta & Chili', 'spaghetti-pancetta-chili', 'Crisp pancetta, garlic, dried chili, olive oil, parsley.', 2200, '{wheat}', '{spicy}', 740, false, 'kitchen', 20),
+    ('pasta-mains', 'Pappardelle al Ragù', 'pappardelle-ragu', 'Wide ribbons, slow-cooked meat sauce, parmesan.', 2500, '{milk,eggs,wheat}', '{}', 820, false, 'kitchen', 30),
+    ('pasta-mains', 'Lasagna Bolognese', 'lasagna-bolognese', 'Layered pasta, meat sauce, béchamel, golden top.', 2400, '{milk,eggs,wheat}', '{}', 890, false, 'kitchen', 40),
+    ('pasta-mains', 'Chanterelle Ravioli', 'chanterelle-ravioli', 'Filled with ricotta, sautéed chanterelles, sage butter.', 2700, '{milk,eggs,wheat}', '{vegetarian}', 680, false, 'kitchen', 50),
+    ('pasta-mains', 'Truffle Gnocchi', 'truffle-gnocchi', 'Potato gnocchi, parmesan cream, shaved black truffle.', 2900, '{milk,eggs,wheat}', '{}', 760, false, 'kitchen', 60),
+    ('pasta-mains', 'Pumpkin Risotto', 'pumpkin-risotto', 'Carnaroli rice, roasted pumpkin, saffron, parmesan.', 2400, '{milk}', '{gluten_free}', 640, false, 'kitchen', 70),
+    ('pasta-mains', 'Braised Lamb Shank', 'braised-lamb-shank', 'Red wine sauce, gremolata, parmesan risotto.', 3600, '{milk}', '{gluten_free}', 1050, false, 'kitchen', 80),
+    ('dolci', 'Tiramisù', 'tiramisu', 'Espresso-soaked ladyfingers, mascarpone, cocoa.', 1100, '{milk,eggs,wheat}', '{vegetarian}', 450, false, 'dessert', 10),
+    ('dolci', 'Panna Cotta', 'panna-cotta', 'Vanilla cream, red berry sauce.', 1000, '{milk}', '{gluten_free}', 380, false, 'dessert', 20),
+    ('dolci', 'Cannoli', 'cannoli', 'Crisp shells, sweet ricotta, powdered sugar.', 950, '{milk,eggs,wheat}', '{vegetarian}', 410, false, 'dessert', 30),
+    ('caffe-aperitivo', 'Espresso', 'espresso', 'Short, dark and Italian-style.', 400, '{}', '{vegan,gluten_free}', 5, false, 'bar', 10),
+    ('caffe-aperitivo', 'Lumen Spritz', 'lumen-spritz', 'Bitter orange aperitivo, sparkling wine, citrus. 21+ with ID.', 1300, '{}', '{}', 190, false, 'bar', 20),
     ('starters', 'Charred Street Corn', 'charred-street-corn', 'Cotija, lime crema, tajín.', 899, '{milk}', '{vegetarian,gluten_free}', 410, false, 'grill', 10),
     ('starters', 'Crispy Brussels Sprouts', 'crispy-brussels-sprouts', 'Hot honey, toasted pecans.', 1099, '{tree_nuts}', '{vegetarian}', 380, false, 'fryer', 20),
     ('starters', 'Smoked Queso', 'smoked-queso', 'Brisket-smoked cheese dip, warm tortilla chips.', 1149, '{milk}', '{vegetarian,gluten_free}', 620, false, 'kitchen', 30),
@@ -178,11 +202,11 @@ on conflict (id) do nothing;
 -- ---------------------------------------------------------------------------
 update public.locations
    set settings = jsonb_build_object('website', jsonb_build_object(
-         'headline', 'Texas comfort food, cooked with care.',
-         'intro', 'Smoked, fried, and slow-simmered on Lumen Way. Order ahead and we''ll have it hot at the counter.',
-         'about', E'Lumen Kitchen is a neighborhood restaurant on Lumen Way in downtown Austin. We cook the food we grew up with: smash burgers, fried chicken and vegetables that get the same attention as the meat.\n\n## How we cook\n\nAlmost everything starts in our own kitchen in the morning. We keep the menu short so we can make each dish well, and we take things off when an ingredient isn''t good enough that day.\n\n## Come as you are\n\nBring the kids, bring the team, or sit at the counter with a book. Walk-ins are always welcome, and bigger groups can [reserve a table](/reserve).',
-         'cuisines', jsonb_build_array('American', 'Texan'),
-         'priceRange', '$$')) || settings
+         'headline', 'Italian classics, Texas comfort.',
+         'intro', 'Pasta, pizza and slow-cooked mains next to our smash burgers on Lumen Way. Choose your own table, or order ahead for pickup.',
+         'about', E'Lumen Kitchen is a neighborhood restaurant on Lumen Way in downtown Austin. We cook two kitchens side by side: Italian pasta, pizza and slow-cooked mains, and the Texas food we grew up with, like smash burgers, fried chicken and vegetables that get the same attention as the meat.\n\n## How we cook\n\nAlmost everything starts in our own kitchen in the morning. We keep the menu short so we can make each dish well, and we take things off when an ingredient isn''t good enough that day.\n\n## Come as you are\n\nBring the kids, bring the team, or sit at the counter with a book. Walk-ins are always welcome, and bigger groups can [reserve a table](/reserve).',
+         'cuisines', jsonb_build_array('Italian', 'American'),
+         'priceRange', '$$$')) || settings
  where id = '00000000-0000-4000-8000-000000000001';
 
 insert into public.blog_posts (location_id, slug, title, excerpt, body, author, published_at) values

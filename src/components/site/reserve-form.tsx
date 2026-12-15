@@ -6,12 +6,14 @@ import { formatDay, guests } from "@/domain/availability";
 import { formatClock } from "@/domain/hours";
 import { createReservation } from "@/server/actions/reserve";
 import { SlotPicker, type BookingConfig, type Choice } from "./slot-picker";
+import { TablePicker, type PickedTable } from "./table-picker";
 
 const input = "block h-12 w-full rounded-xl border border-ash bg-paper px-4 aria-[invalid=true]:border-danger";
 
 export function ReserveForm({ config }: { config: BookingConfig }) {
   const router = useRouter();
   const [choice, setChoice] = useState<Choice>({ party: 2, date: null, at: null });
+  const [table, setTable] = useState<PickedTable | null>(null);
   const [contact, setContact] = useState({ name: "", email: "", phone: "", notes: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -26,14 +28,18 @@ export function ReserveForm({ config }: { config: BookingConfig }) {
     }
     const at = choice.at;
     startTransition(async () => {
-      const r = await createReservation({ party: choice.party, at, ...contact }).catch(() => null);
+      const r = await createReservation({ party: choice.party, at, tableId: table?.id ?? null, ...contact }).catch(() => null);
       if (r?.ok) {
         router.push(`/reservation/${r.data.token}`);
         return;
       }
       setErrors(r?.fieldErrors ?? {});
-      setFailure(r?.error ?? "We couldn't reach the restaurant's system. Check your connection and try again.");
+      setFailure(r?.fieldErrors?.table ? null : r?.error ?? "We couldn't reach the restaurant's system. Check your connection and try again.");
       if (r?.fieldErrors?.at) setChoice({ ...choice, at: null });
+      if (r?.fieldErrors?.table) {
+        setTable(null);
+        document.getElementById("table")?.scrollIntoView({ block: "start" });
+      }
     });
   }
 
@@ -44,16 +50,24 @@ export function ReserveForm({ config }: { config: BookingConfig }) {
 
   return (
     <form onSubmit={submit} noValidate className="grid gap-12 lg:grid-cols-[1fr_24rem]">
-      <SlotPicker
-        config={config}
-        value={choice}
-        error={errors.at}
-        onChange={(c) => {
-          setChoice(c);
-          setErrors({});
-          setFailure(null);
-        }}
-      />
+      <div className="min-w-0 space-y-10">
+        <SlotPicker
+          config={config}
+          value={choice}
+          error={errors.at}
+          onChange={(c) => {
+            setChoice(c);
+            setTable(null); // another time or party size: other tables
+            setErrors({});
+            setFailure(null);
+          }}
+        />
+        {choice.at && (
+          <div id="table" className="scroll-mt-24">
+            <TablePicker at={choice.at} party={choice.party} value={table} error={errors.table} onChange={(t) => { setTable(t); setErrors({}); }} />
+          </div>
+        )}
+      </div>
 
       <div className="h-fit space-y-4 rounded-3xl bg-paper p-6 lg:sticky lg:top-24">
         <h2 className="font-display text-2xl">Your details</h2>
@@ -61,7 +75,7 @@ export function ReserveForm({ config }: { config: BookingConfig }) {
           {choice.at ? (
             <>
               <strong>{formatDay(new Date(choice.at), config.timeZone)}, {formatClock(new Date(choice.at), config.timeZone)}</strong>
-              <br />{guests(choice.party)}
+              <br />{guests(choice.party)}{table && `, table ${table.label} (${table.area})`}
             </>
           ) : (
             <span className="text-smoke">Pick a time to continue.</span>

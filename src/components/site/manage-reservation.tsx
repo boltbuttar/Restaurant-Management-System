@@ -16,7 +16,7 @@ export function ManageReservation({
   canChange,
 }: {
   token: string;
-  reservation: { party: number; at: string; notes: string };
+  reservation: { party: number; at: string; notes: string; table: string | null };
   config: BookingConfig;
   canChange: boolean;
 }) {
@@ -69,6 +69,7 @@ export function ManageReservation({
         }}
       >
         <SlotPicker config={config} value={choice} token={token} error={slotError} onChange={(c) => { setChoice(c); setSlotError(undefined); }} />
+        {r.table && <p className="rounded-xl bg-paper p-4 text-sm">You chose table {r.table}. We keep it if it fits your new time and party. If not, we give you another table and show it here.</p>}
         <div>
           <label htmlFor="notes" className="font-display text-2xl">Note for us</label>
           <input id="notes" className="mt-3 block h-12 w-full rounded-xl border border-ash bg-paper px-4" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />
