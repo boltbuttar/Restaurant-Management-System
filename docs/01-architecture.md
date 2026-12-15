@@ -125,7 +125,9 @@ erDiagram
 ```
 received ──► accepted ──► preparing ──► ready ──► picked_up   (pickup)
     │            │            │                └─► served      (dine-in)
-    └────────────┴────────────┴──► cancelled   (preparing→cancelled: manager+ only)
+    └────────────┴────────────┴──► cancelled   (from preparing on, or once paid: manager+ only)
+
+ready ──► preparing   kitchen "recall" for an order bumped by mistake (added in Phase 3)
 ```
 Each transition writes `order_status_events`, stamps the timestamp column, and fires the realtime broadcast. `ready` queues an "order ready" email.
 

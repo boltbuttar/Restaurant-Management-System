@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Check } from "lucide-react";
-import { AutoRefresh } from "@/components/site/auto-refresh";
+import { LiveRefresh } from "@/components/ops/live-refresh";
 import { formatSlot } from "@/domain/hours";
 import { formatCents } from "@/domain/money";
 import { formatUsPhone } from "@/lib/format";
-import { getTrackedOrder, syncPaymentFromReturn, type TrackedOrder } from "@/server/tracking";
+import { getTrackedOrder, syncPaymentFromReturn, trackingTopic, type TrackedOrder } from "@/server/tracking";
 
 export const metadata: Metadata = {
   title: "Your order",
@@ -58,7 +58,7 @@ async function Tracking({ params, searchParams }: PageProps<"/order/track/[token
 
   return (
     <div className="mx-auto max-w-2xl px-5 py-12 sm:py-16">
-      {!done && <AutoRefresh seconds={awaitingPayment ? 4 : 15} />}
+      {!done && <LiveRefresh topic={trackingTopic(token)} />}
       <p className="text-sm tracking-[0.18em] text-smoke uppercase">{o.location.name}</p>
       <h1 className="mt-2 font-display text-5xl tracking-tight sm:text-6xl">Order #{o.order_number}</h1>
 

@@ -1,5 +1,5 @@
 "use client";
-import { LayoutDashboard, LogOut, Menu as MenuIcon, UtensilsCrossed, Users, X } from "lucide-react";
+import { ChefHat, ClipboardList, LayoutDashboard, LogOut, Menu as MenuIcon, MonitorCheck, UtensilsCrossed, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -9,9 +9,12 @@ import type { StaffRole } from "@/types/rows";
 
 type NavItem = { href: string; label: string; icon: typeof LayoutDashboard; roles?: StaffRole[]; exact?: boolean };
 
-// Later phases add Orders, Kitchen, Reservations, Floor, Reports, Settings.
+// Later phases add Reservations, Floor, Reports, Settings.
 const NAV: NavItem[] = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
+  { href: "/admin/orders", label: "Orders", icon: ClipboardList },
+  { href: "/kitchen", label: "Kitchen screen", icon: ChefHat },
+  { href: "/board", label: "Pickup board", icon: MonitorCheck },
   { href: "/admin/menu", label: "Menu", icon: UtensilsCrossed },
   { href: "/admin/staff", label: "Staff", icon: Users, roles: ["owner", "manager"] },
 ];

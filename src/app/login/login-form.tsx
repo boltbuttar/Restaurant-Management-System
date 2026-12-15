@@ -25,7 +25,8 @@ export function LoginForm() {
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
+    const formEl = e.currentTarget;
+    const form = new FormData(formEl);
     const email = String(form.get("email") ?? "").trim();
     const supabase = getBrowserClient();
     setPending(true);
@@ -50,6 +51,7 @@ export function LoginForm() {
         setError(error.status === 429 ? "Too many attempts. Wait a minute and try again." : "Email or password is incorrect.");
         return;
       }
+      formEl.reset(); // Next keeps this page mounted but hidden; don't leave the password in it
       // Owners/managers must complete MFA before the admin will let them in.
       const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
       const next = safeNextPath(params.get("next"), "/admin");

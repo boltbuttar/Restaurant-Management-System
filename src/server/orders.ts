@@ -149,6 +149,7 @@ export async function applyPaymentIntent(intent: { id: string; status: string; a
     const { data, error } = await db.rpc("mark_order_paid", { p_payment_intent: intent.id, p_amount_cents: intent.amount_received });
     if (error) throw error;
     if (data && intent.metadata.order_id) return { orderId: intent.metadata.order_id, token: intent.metadata.tracking_token };
+    if (!data) await refundIfCancelled(intent.id);
     return null;
   }
   if (intent.status === "canceled" || intent.status === "requires_payment_method") {
@@ -206,4 +207,102 @@ ${money("Subtotal", o.subtotal_cents)}${money("Service charge", o.service_charge
   ].join("\n");
 
   await sendEmail({ to: o.customer_email, subject: `${loc.name}: order #${o.order_number} confirmed`, html, text });
+}
+
+/** Money that arrived for an order cancelled in the meantime goes straight back. */
+async function refundIfCancelled(paymentIntentId: string) {
+  const { data } = await createServiceClient()
+    .from("orders")
+    .select("id, status, payment_status")
+    .eq("stripe_payment_intent_id", paymentIntentId)
+    .maybeSingle();
+  if (data?.status === "cancelled" && data.payment_status === "paid") await refundOrder(data.id);
+}
+
+/**
+ * Full refund of a card order. The idempotency key makes a double click or
+ * a retry return the same refund. Throws if Stripe refuses.
+ */
+export async function refundOrder(orderId: string) {
+  const db = createServiceClient();
+  const { data: o, error } = await db.from("orders").select("stripe_payment_intent_id, total_cents, payment_status").eq("id", orderId).single();
+  if (error) throw error;
+  if (!o.stripe_payment_intent_id || o.payment_status !== "paid") return;
+  const refund = await stripe().refunds.create(
+    { payment_intent: o.stripe_payment_intent_id, reason: "requested_by_customer" },
+    { idempotencyKey: `refund-${orderId}` },
+  );
+  if (refund.status === "failed" || refund.status === "canceled") throw new Error(`refund ${refund.status}`);
+  const { error: e2 } = await db.rpc("mark_order_refunded", { p_payment_intent: o.stripe_payment_intent_id, p_refunded_cents: refund.amount });
+  if (e2) throw e2;
+}
+
+/** "Your order is ready" email, at most once per order (even after a recall). */
+export async function sendReadyEmail(orderId: string) {
+  const db = createServiceClient();
+  const { data } = await db
+    .from("orders")
+    .update({ ready_notified_at: new Date().toISOString() })
+    .eq("id", orderId)
+    .eq("status", "ready")
+    .is("ready_notified_at", null)
+    .select("order_number, customer_name, customer_email, location_id, payment_status, total_cents");
+  const o = data?.[0];
+  if (!o) return;
+  const { data: loc } = await db.from("locations").select("name, address_line1, city, region, postal_code").eq("id", o.location_id).single();
+  if (!loc) return;
+  const first = o.customer_name.split(" ")[0];
+  const address = [loc.address_line1, [loc.city, loc.region].filter(Boolean).join(", "), loc.postal_code].filter(Boolean).join(" ");
+  const pay = o.payment_status === "paid" ? "" : `Please pay ${formatCents(o.total_cents)} at the counter.`;
+  await sendEmail({
+    to: o.customer_email,
+    subject: `${loc.name}: order #${o.order_number} is ready`,
+    html: `<!doctype html><html><body style="margin:0;background:#F5F1EA;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1A1714">
+<div style="max-width:520px;margin:0 auto;padding:32px 24px">
+<p style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#B8431E;margin:0">${escapeHtml(loc.name)}</p>
+<h1 style="font-family:Georgia,serif;font-weight:400;font-size:30px;margin:8px 0 12px">Order #${o.order_number} is ready.</h1>
+<p>${escapeHtml(first)}, your food is waiting at the counter. ${pay}</p>
+<p style="color:#6b625a;font-size:14px">${escapeHtml(address)}</p></div></body></html>`,
+    text: `${first}, order #${o.order_number} is ready at the counter. ${pay}\n${loc.name}, ${address}`,
+  });
+}
+
+/**
+ * Cancel card orders nobody finished paying for. The PaymentIntent is
+ * cancelled first; if Stripe says it was paid after all, the payment is
+ * applied instead.
+ */
+export async function cleanUpAbandonedOrders(olderThanMinutes = 60) {
+  const db = createServiceClient();
+  const { data, error } = await db
+    .from("orders")
+    .select("id, stripe_payment_intent_id")
+    .eq("payment_method", "card")
+    .eq("status", "received")
+    .in("payment_status", ["pending", "failed"])
+    .lt("created_at", new Date(Date.now() - olderThanMinutes * 60_000).toISOString())
+    .limit(50);
+  if (error) throw error;
+  let cancelled = 0;
+  for (const o of data) {
+    try {
+      if (o.stripe_payment_intent_id) {
+        let intent = await stripe().paymentIntents.retrieve(o.stripe_payment_intent_id);
+        if (intent.status === "processing") continue;
+        if (intent.status !== "succeeded" && intent.status !== "canceled") {
+          intent = await stripe().paymentIntents.cancel(intent.id, { cancellation_reason: "abandoned" });
+        }
+        if (intent.status === "succeeded") {
+          const paid = await applyPaymentIntent(intent);
+          if (paid) await sendOrderConfirmation(paid.orderId, paid.token);
+          continue;
+        }
+      }
+      const { data: done } = await db.rpc("cancel_abandoned_order", { p_order: o.id });
+      if (done) cancelled++;
+    } catch (e) {
+      console.error("[cleanup]", o.id, (e as Error).message); // retried on the next run
+    }
+  }
+  return { checked: data.length, cancelled };
 }

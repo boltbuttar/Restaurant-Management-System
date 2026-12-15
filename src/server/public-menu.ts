@@ -61,7 +61,7 @@ export type PublicMenu = {
 
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
-function readOrdering(settings: unknown): PublicLocation["ordering"] {
+export function readOrdering(settings: unknown): PublicLocation["ordering"] {
   const s = (settings && typeof settings === "object" ? settings : {}) as Record<string, unknown>;
   const num = (v: unknown, d: number, min: number, max: number) =>
     typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : d;

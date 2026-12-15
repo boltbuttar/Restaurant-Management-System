@@ -192,6 +192,7 @@ export type Database = {
           accepted_at: string | null;
           preparing_at: string | null;
           ready_at: string | null;
+          ready_notified_at: string | null;
           completed_at: string | null;
           cancelled_at: string | null;
           cancel_reason: string | null;
@@ -217,6 +218,10 @@ export type Database = {
         },
         "order_id" | "name" | "unit_price_cents" | "quantity" | "line_total_cents"
       >;
+      order_status_events: Table<
+        { id: number; order_id: string; from_status: OrderStatus | null; to_status: OrderStatus; actor_id: string | null; created_at: string },
+        "order_id" | "to_status"
+      >;
       stripe_events: Table<{ event_id: string; type: string; processed_at: string }, "event_id" | "type">;
     };
     Views: { [_ in never]: never };
@@ -241,6 +246,13 @@ export type Database = {
       };
       mark_order_paid: { Args: { p_payment_intent: string; p_amount_cents: number }; Returns: boolean };
       mark_order_payment_failed: { Args: { p_payment_intent: string }; Returns: boolean };
+      transition_order: { Args: { p_order: string; p_to: OrderStatus; p_reason?: string }; Returns: OrderStatus };
+      set_order_item_status: { Args: { p_item: string; p_status: string }; Returns: undefined };
+      take_counter_payment: { Args: { p_order: string }; Returns: undefined };
+      mark_order_refunded: { Args: { p_payment_intent: string; p_refunded_cents: number }; Returns: boolean };
+      cancel_abandoned_order: { Args: { p_order: string }; Returns: boolean };
+      get_kitchen_orders: { Args: { p_location: string }; Returns: Json };
+      get_pickup_board: { Args: { p_location: string }; Returns: Json };
       get_order_tracking: { Args: { p_token: string }; Returns: Json };
     };
     Enums: {

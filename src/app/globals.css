@@ -50,6 +50,17 @@
   }
 }
 
+/* Kitchen display: new tickets slide in (CSS only, no GSAP on ops screens). */
+@keyframes ticket-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+.ticket-in {
+  animation: ticket-in 250ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

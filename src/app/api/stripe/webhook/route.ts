@@ -42,6 +42,16 @@ export async function POST(request: Request) {
         if (paid) after(() => sendOrderConfirmation(paid.orderId, paid.token));
         break;
       }
+      case "charge.refunded": {
+        // Also covers refunds made in the Stripe dashboard.
+        const charge = event.data.object;
+        const pi = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+        if (pi) {
+          const { error } = await db.rpc("mark_order_refunded", { p_payment_intent: pi, p_refunded_cents: charge.amount_refunded });
+          if (error) throw error;
+        }
+        break;
+      }
       default:
         break; // other events are acknowledged and ignored
     }

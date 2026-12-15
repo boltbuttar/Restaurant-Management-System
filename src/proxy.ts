@@ -1,7 +1,7 @@
 /**
  * Next 16 proxy (formerly "middleware").
  *  1. Refreshes the Supabase session cookie on every matched request.
- *  2. Sends signed-out visitors of /admin to /login (optimistic check only;
+ *  2. Sends signed-out visitors of /admin and /kitchen to /login (optimistic check only;
  *     every admin page and Server Action re-checks auth close to the data).
  */
 import { createServerClient } from "@supabase/ssr";
@@ -29,7 +29,7 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims?.sub);
 
-  if (!signedIn && request.nextUrl.pathname.startsWith("/admin")) {
+  if (!signedIn && /^\/(admin|kitchen)(\/|$)/.test(request.nextUrl.pathname)) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";
     login.search = `?next=${encodeURIComponent(request.nextUrl.pathname)}`;
@@ -39,7 +39,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Only routes that need a session: admin, login, and (later) ops screens.
+  // Only routes that need a session: admin, kitchen, login.
   // Public pages stay static and never pay for a session lookup.
-  matcher: ["/admin/:path*", "/login", "/auth/:path*"],
+  matcher: ["/admin/:path*", "/kitchen/:path*", "/login", "/auth/:path*"],
 };

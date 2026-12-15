@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { after } from "next/server";
 import { createPublicClient } from "@/lib/supabase/public";
 import { applyPaymentIntent, sendOrderConfirmation } from "./orders";
@@ -25,6 +26,9 @@ export type TrackedOrder = {
 };
 
 const TOKEN = /^[A-Za-z0-9_-]{20,64}$/;
+
+/** The guest's live-update topic; matches app.orders_broadcast() in SQL. */
+export const trackingTopic = (token: string) => `order:${createHash("sha256").update(token, "utf8").digest("hex")}`;
 
 export async function getTrackedOrder(token: string): Promise<TrackedOrder | null> {
   if (!TOKEN.test(token)) return null;

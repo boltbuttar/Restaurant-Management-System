@@ -41,3 +41,24 @@ $$;
 grant usage on schema public, auth, extensions to anon, authenticated, service_role;
 grant execute on all functions in schema auth to anon, authenticated, service_role;
 grant select on auth.users to service_role;
+
+-- Realtime: messages table, topic() and send(), shaped like Supabase's.
+create schema if not exists realtime;
+create table if not exists realtime.messages (
+  id          bigint generated always as identity primary key,
+  topic       text not null,
+  extension   text not null default 'broadcast',
+  event       text,
+  payload     jsonb,
+  private     boolean default false,
+  inserted_at timestamptz not null default now()
+);
+alter table realtime.messages enable row level security;
+create or replace function realtime.topic() returns text
+language sql stable as $$ select nullif(current_setting('realtime.topic', true), '') $$;
+create or replace function realtime.send(payload jsonb, event text, topic text, private boolean default true) returns void
+language sql as $$
+  insert into realtime.messages (topic, event, payload, private) values (topic, event, payload, private)
+$$;
+grant usage on schema realtime to anon, authenticated, service_role;
+grant select on realtime.messages to anon, authenticated;

@@ -2,8 +2,8 @@
 
 A restaurant platform for the US market: an SEO-friendly customer website, a Shopify-style admin, and live kitchen and pickup screens. The demo restaurant is the fictional **Lumen Kitchen** in Austin, TX.
 
-> **Status: Phases 1–2 of 6 are done** (staff auth + menu management; customer website + online pickup ordering).
-> The KDS, live order updates, reservations, QR ordering and reports are **not built yet**. See [docs/01-architecture.md](docs/01-architecture.md) §5 for the phase plan and [docs/02-design-direction.md](docs/02-design-direction.md) for the design.
+> **Status: Phases 1–3 of 6 are done** (staff auth + menu management; customer website + online pickup ordering; kitchen display, pickup board and live order tracking).
+> Reservations, QR ordering and reports are **not built yet**. See [docs/01-architecture.md](docs/01-architecture.md) §5 for the phase plan and [docs/02-design-direction.md](docs/02-design-direction.md) for the design.
 
 ## What Phase 1 includes
 
@@ -23,7 +23,7 @@ A restaurant platform for the US market: an SEO-friendly customer website, a Sho
 | SEO | JSON-LD `Restaurant`, `Menu`/`MenuSection`/`MenuItem` with offers, `BreadcrumbList`; per-page metadata and canonicals; `sitemap.xml`, `robots.txt` |
 | Ordering | Bag (stored in the browser), item sheet with modifiers and required choices, checkout with ASAP or scheduled pickup inside opening hours, US sales tax, optional service charge, tips (card only) |
 | Payments | Stripe Payment Element (card, Apple Pay, Google Pay) or pay at the counter. Webhook is the source of truth for "paid", idempotent by event id. Works without Stripe keys (counter only) |
-| After ordering | Daily order numbers (#1, #2…), confirmation email via Resend (logged when not configured), private tracking page that refreshes itself |
+| After ordering | Daily order numbers (#1, #2…), confirmation email via Resend (logged when not configured), private tracking page |
 | Security | Server recomputes every price from the database; orders can only be inserted by the server (service-role function); the browser's total must match or checkout stops; tracking tokens are 128-bit with only a hash stored; checkout is rate-limited |
 | Tests | +21 unit tests (tax, tips, happy-hour pricing, selection errors, opening hours, overnight shifts, pickup slots) and +8 database tests (order numbers, permissions, totals checks, paid-once, webhook dedupe, tracking privacy) |
 
@@ -36,9 +36,40 @@ A restaurant platform for the US market: an SEO-friendly customer website, a Sho
 
 Online ordering settings live in the location's `settings` JSON: `onlineOrdering` (true/false), `pickupLeadMinutes` (default 20), `slotIntervalMinutes` (15), `pickupHorizonHours` (24). An admin screen for these comes in Phase 6.
 
+## What Phase 3 includes
+
+| Area | Built |
+|---|---|
+| Order lifecycle | New → Accepted → Preparing → Ready → Picked up / Served, plus Cancelled and a kitchen "recall". Enforced in Postgres (`transition_order`) with role, payment and state checks under a row lock; every step is logged with who did it |
+| Kitchen screen `/kitchen` | Staff only. Tickets by stage, per-item check-off, station filter, timers that turn amber then red at `lateOrderMinutes`, scheduled orders held until it's time to cook, optional chime, screen stays awake, clear warning when the connection drops |
+| Pickup board `/board` | Public TV view: order numbers only, never names. Numbers slide from Preparing to Ready (no motion with reduced motion) |
+| Live updates | Supabase Realtime Broadcast from database triggers. Staff channel is private (RLS); guests get an unguessable per-order topic. Messages only say "something changed"; screens refetch from Postgres, with timed polling as a fallback |
+| Orders admin `/admin/orders` | Search, views, take payment, move forward, cancel with a reason. Cancelling a paid card order refunds it in full through Stripe |
+| Email | "Your order is ready", at most once per order |
+| Cleanup job | Cancels card orders left unpaid for an hour (cancels the Stripe payment first) |
+
+Who can do what: **kitchen** (chef) accepts, starts, finishes and recalls; **front** (waiter, cashier) accepts, takes payment, hands over, and can cancel unpaid orders before cooking starts; **managers and owners** can do everything.
+
+### Phase 3 setup
+
+1. Apply the new migration: `npx supabase db push`.
+2. In Supabase, open **Realtime → Settings** and leave **Allow public access** on: the pickup board and guest tracking use public channels.
+3. Stripe webhook: add the `charge.refunded` event.
+4. Set `CRON_SECRET` to a long random string. `vercel.json` runs the cleanup once a day (the most Vercel Hobby allows). To run it every 15 minutes for free, enable the `pg_cron` and `pg_net` extensions in Supabase, then run this in the SQL editor:
+
+```sql
+select vault.create_secret('YOUR-CRON-SECRET', 'cron_secret');
+select cron.schedule('cleanup-orders', '*/15 * * * *', $$
+  select net.http_get(
+    url := 'https://YOUR-SITE/api/cron/cleanup',
+    headers := jsonb_build_object('Authorization', 'Bearer ' ||
+      (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')))
+$$);
+```
+
 ## Stack
 
-Next.js 16 (App Router, Cache Components, Server Actions), React 19, TypeScript, Tailwind CSS 4, Supabase (Postgres, Auth, Storage; Realtime in Phase 3), Zod 4, dnd-kit, Vitest. GSAP, Stripe and Resend are installed for Phases 2-3.
+Next.js 16 (App Router, Cache Components, Server Actions), React 19, TypeScript, Tailwind CSS 4, Supabase (Postgres, Auth, Storage, Realtime), Stripe, Resend, GSAP, Zod 4, dnd-kit, Vitest.
 
 ## Setup
 
@@ -116,8 +147,9 @@ src/domain/             Pure TS business logic (money, pricing, schedules, CSV);
 src/server/             server-only: auth guard (DAL), Server Actions, queries, rate limiting
 src/lib/                Supabase clients, env validation, Zod schemas shared by client and server
 src/app/admin/(shell)/  Admin pages (menu, staff, overview)
+src/app/(ops)/          Kitchen screen and pickup board
 src/app/login, auth/    Sign-in, email link confirmation, set password; admin/mfa = TOTP
-src/proxy.ts            Next 16 proxy: refreshes the session, sends signed-out /admin visits to /login
+src/proxy.ts            Next 16 proxy: refreshes the session, sends signed-out /admin and /kitchen visits to /login
 tests/unit, tests/db    Vitest projects
 ```
 
@@ -141,12 +173,12 @@ See [docs/01-architecture.md §8](docs/01-architecture.md). The important ones:
 - **Images are resized in the browser** to 640 px and 1600 px WebP before upload, so no paid image transformation is needed.
 - `NEXT_PUBLIC_*` variables are inlined at **build** time. Set them before `npm run build`.
 
-## Known limitations (Phase 1)
+## Known limitations
 
 - Photos uploaded and then discarded without saving the item stay in Storage (small cost, no harm). A cleanup job is planned.
 - Combos are items with "choose a side / drink" modifier groups. There is no separate combo pricing engine yet.
 - `src/types/database.ts` is hand-written in the generated format until a project is linked (`npm run db:types`).
-- Card orders whose payment is abandoned stay "pending" (never shown to the kitchen); a cleanup job comes with Phase 3.
-- The tracking page refreshes every 15 seconds; push updates via Supabase Realtime come in Phase 3.
+- Refunds are full refunds on cancelled orders. Make partial refunds in the Stripe dashboard; the webhook records them.
+- Guests are not emailed when an order is cancelled; the tracking page shows it.
 - Seeded dishes have no photos; upload them in the admin and the site picks them up.
 - Security headers (CSP, HSTS) are planned for Phase 6.
