@@ -10,7 +10,7 @@ import { formatCents, parseDollarsToCents } from "@/domain/money";
 import { slugify } from "@/domain/slug";
 import type { ItemInput } from "@/lib/validation/menu";
 import { deleteItem, saveItem } from "@/server/actions/menu";
-import { ImageUpload } from "./image-upload";
+import { ImageUpload } from "@/components/admin/image-upload";
 
 type Group = { id: string; name: string; minSelect: number; maxSelect: number; optionCount: number };
 

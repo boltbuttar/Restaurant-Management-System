@@ -3,11 +3,10 @@ import { createHash, createHmac } from "node:crypto";
 import { addDays, availableSlots, formatDay, guests, maxOnlineParty, zonedTime, type BookingLoad, type Slot } from "@/domain/availability";
 import { formatClock, localDateKey } from "@/domain/hours";
 import { publicEnv } from "@/lib/env";
-import { formatAddress, formatUsPhone } from "@/lib/format";
 import { createPublicClient } from "@/lib/supabase/public";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { ReservationStatus } from "@/types/database";
-import { escapeHtml, sendEmail } from "./email";
+import { escapeHtml, sendNotification } from "./email";
 import type { PublicMenu } from "./public-menu";
 
 // --------------------------------------------------------- manage link token
@@ -69,31 +68,6 @@ export async function loadSlots(
 // -------------------------------------------------------------------- emails
 export type ReservationEmail = "requested" | "confirmed" | "changed" | "cancelled" | "declined" | "reminder";
 
-const COPY: Record<ReservationEmail, { subject: string; headline: string; body: string }> = {
-  requested: {
-    subject: "We got your reservation request",
-    headline: "We got your request.",
-    body: "We confirm larger parties by hand, and we're holding a table for you meanwhile. You'll get another email once it's confirmed.",
-  },
-  confirmed: {
-    subject: "Your table is booked",
-    headline: "Your table is booked.",
-    body: "We look forward to seeing you. If you're running late, please call us.",
-  },
-  changed: { subject: "Your reservation changed", headline: "Your reservation changed.", body: "Here are the new details." },
-  cancelled: { subject: "Your reservation is cancelled", headline: "Your reservation is cancelled.", body: "We hope to see you another time." },
-  declined: {
-    subject: "We couldn't confirm your reservation",
-    headline: "We can't fit you in this time.",
-    body: "We're sorry. Please try another time, or call us and we'll do our best.",
-  },
-  reminder: {
-    subject: "See you tomorrow",
-    headline: "See you tomorrow.",
-    body: "Plans changed? Please change or cancel below, so someone else can have the table.",
-  },
-};
-
 /** Best effort: a failed email never undoes a booking. */
 export async function sendReservationEmail(reservationId: string, kind: ReservationEmail): Promise<void> {
   const db = createServiceClient();
@@ -105,7 +79,7 @@ export async function sendReservationEmail(reservationId: string, kind: Reservat
   if (!r.guest_email) return;
   const { data: loc } = await db
     .from("locations")
-    .select("name, phone, address_line1, address_line2, city, region, postal_code, timezone")
+    .select("timezone")
     .eq("id", r.location_id)
     .single();
   if (!loc) return;
@@ -123,37 +97,20 @@ export async function sendReservationEmail(reservationId: string, kind: Reservat
     link = `${publicEnv().NEXT_PUBLIC_SITE_URL}/reservation/${token}`;
   }
 
-  const c = COPY[kind];
   const at = new Date(r.starts_at);
   const when = `${formatDay(at, loc.timezone)} at ${formatClock(at, loc.timezone)}`;
-  const a = formatAddress({ addressLine1: loc.address_line1, addressLine2: loc.address_line2, city: loc.city, region: loc.region, postalCode: loc.postal_code });
-  const address = [a.street, a.cityLine].filter(Boolean).join(", ");
-  const phone = formatUsPhone(loc.phone);
-  const first = r.guest_name.split(" ")[0];
-  const button = gone ? "Book another time" : "Change or cancel";
-
-  const html = `<!doctype html><html><body style="margin:0;background:#F5F1EA;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1A1714">
-<div style="max-width:520px;margin:0 auto;padding:32px 24px">
-<p style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#B8431E;margin:0">${escapeHtml(loc.name)}</p>
-<h1 style="font-family:Georgia,serif;font-weight:400;font-size:30px;margin:8px 0 12px">${c.headline}</h1>
-<p>Hi ${escapeHtml(first)}. ${c.body}</p>
-<p style="border-top:1px solid #e3ddd3;border-bottom:1px solid #e3ddd3;padding:16px 0;font-size:18px"><strong>${escapeHtml(when)}</strong><br>${guests(r.party_size)}, under ${escapeHtml(r.guest_name)}</p>
-<p><a href="${link}" style="display:inline-block;background:#B8431E;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px">${button}</a></p>
-<p style="margin-top:24px;font-size:14px;color:#6b625a">${escapeHtml(address)}${phone ? ` · ${escapeHtml(phone)}` : ""}</p>
-</div></body></html>`;
-  const text = [
-    `Hi ${first}. ${c.headline} ${c.body}`,
-    "",
-    when,
-    `${guests(r.party_size)}, under ${r.guest_name}`,
-    "",
-    `${button}: ${link}`,
-    "",
-    loc.name,
-    address,
-    phone,
-  ].join("\n");
-  await sendEmail({ to: r.guest_email, subject: `${loc.name}: ${c.subject}`, html, text });
+  const party = guests(r.party_size);
+  await sendNotification({
+    locationId: r.location_id,
+    kind: `reservation_${kind}`,
+    to: r.guest_email,
+    values: { first_name: r.guest_name.split(" ")[0], date_time: when, guests: party },
+    button: { label: gone ? "Book another time" : "Change or cancel", url: link },
+    details: {
+      html: `<p style="border-top:1px solid #e3ddd3;border-bottom:1px solid #e3ddd3;padding:16px 0;font-size:18px"><strong>${escapeHtml(when)}</strong><br>${party}, under ${escapeHtml(r.guest_name)}</p>`,
+      text: `${when}\n${party}, under ${r.guest_name}`,
+    },
+  });
 }
 
 /** Daily job: remind tomorrow's guests, then close bookings nobody closed. */

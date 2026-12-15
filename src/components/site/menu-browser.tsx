@@ -12,12 +12,14 @@ import { MenuImage } from "./menu-image";
  * The full menu. Server-rendered HTML (good for SEO); interactivity is
  * the sticky category bar with scroll-spy and the add-to-bag sheet.
  */
-export function MenuBrowser({ categories, timeZone, orderingEnabled, inPlace = false }: {
+export function MenuBrowser({ categories, timeZone, orderingEnabled, inPlace = false, single = false }: {
   categories: PublicCategory[];
   timeZone: string;
   orderingEnabled: boolean;
   /** At a table, items open here instead of linking to their own page on the public site. */
   inPlace?: boolean;
+  /** One category on its own page, which has the heading already. */
+  single?: boolean;
 }) {
   const [active, setActive] = useState(categories[0]?.slug ?? "");
   const [openItem, setOpenItem] = useState<PublicItem | null>(null);
@@ -49,7 +51,7 @@ export function MenuBrowser({ categories, timeZone, orderingEnabled, inPlace = f
 
   return (
     <>
-      <div className="sticky top-16 z-30 border-b border-char/10 bg-bone/95 backdrop-blur">
+      {!single && <div className="sticky top-16 z-30 border-b border-char/10 bg-bone/95 backdrop-blur">
         <div ref={nav} className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-5 py-3 [scrollbar-width:none]">
           {categories.map((c) => (
             <a
@@ -63,18 +65,18 @@ export function MenuBrowser({ categories, timeZone, orderingEnabled, inPlace = f
             </a>
           ))}
         </div>
-      </div>
+      </div>}
 
       <div className="mx-auto max-w-6xl px-5 pb-24">
         {categories.map((c) => (
-          <section key={c.id} id={c.slug} aria-labelledby={`${c.slug}-h`} className="scroll-mt-32 pt-14">
+          <section key={c.id} id={c.slug} aria-labelledby={`${c.slug}-h`} className={single ? "pt-4" : "scroll-mt-32 pt-14"}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 id={`${c.slug}-h`} className="font-display text-4xl tracking-tight sm:text-5xl">{c.name}</h2>
+              <h2 id={`${c.slug}-h`} className={single ? "sr-only" : "font-display text-4xl tracking-tight sm:text-5xl"}>{c.name}</h2>
               {c.window && (
                 <p className="text-sm text-smoke">Served {formatTime12h(c.window.start)}–{formatTime12h(c.window.end)}</p>
               )}
             </div>
-            {c.description && <p className="mt-2 max-w-2xl text-smoke">{c.description}</p>}
+            {c.description && !single && <p className="mt-2 max-w-2xl text-smoke">{c.description}</p>}
             <ul className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
               {c.items.map((item) => (
                 <li key={item.id} data-reveal>

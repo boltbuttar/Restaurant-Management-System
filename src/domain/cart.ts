@@ -73,7 +73,8 @@ export type PriceCartResult =
   | { ok: true; lines: PricedLine[]; totals: Totals }
   | { ok: false; errors: CartError[]; lines: PricedLine[]; totals: Totals };
 
-const pct = (cents: number, bps: number) => Math.round((cents * bps) / 10_000);
+/** Rates may have hundredths of a basis point (8.875% = 887.5), so multiply as whole numbers: no rounding drift. */
+const pct = (cents: number, bps: number) => Math.round((cents * Math.round(bps * 100)) / 1_000_000);
 
 export function computeTotals(
   lines: readonly Pick<PricedLine, "lineTotalCents" | "taxExempt">[],

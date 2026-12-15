@@ -4,6 +4,7 @@ import type { CartMenuItem } from "@/domain/cart";
 import { readReservationRules, type ReservationRules } from "@/domain/availability";
 import type { HoursRow } from "@/domain/hours";
 import type { DailyWindow } from "@/domain/schedule";
+import { readWebsite, type Website } from "@/domain/website";
 import { isSupabaseConfigured, publicEnv } from "@/lib/env";
 import { createPublicClient } from "@/lib/supabase/public";
 
@@ -56,6 +57,7 @@ export type PublicLocation = {
   tableOrdering: boolean;
   /** Guests may join the waitlist from their own phone. */
   onlineWaitlist: boolean;
+  website: Website;
 };
 
 export type PublicMenu = {
@@ -183,11 +185,12 @@ export async function loadMenu(): Promise<PublicMenu | null> {
       latitude: l.latitude === null ? null : Number(l.latitude),
       longitude: l.longitude === null ? null : Number(l.longitude),
       timezone: l.timezone,
-      taxRateBps: l.tax_rate_bps,
+      taxRateBps: Number(l.tax_rate_bps),
       serviceChargeBps: l.service_charge_bps,
       ordering: readOrdering(l.settings),
       reservations: readReservationRules(l.settings),
       ...readDineIn(l.settings),
+      website: readWebsite(l.settings),
     },
     hours: hours.data!.map((h) => ({ weekday: h.weekday, opensAt: h.opens_at, closesAt: h.closes_at })),
     closures: closures.data!.map((c) => c.closed_on),

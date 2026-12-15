@@ -2,8 +2,8 @@
 
 A restaurant platform for the US market: an SEO-friendly customer website, a Shopify-style admin, and live kitchen and pickup screens. The demo restaurant is the fictional **Lumen Kitchen** in Austin, TX.
 
-> **Status: Phases 1–5 of 6 are done** (staff auth + menu management; customer website + online pickup ordering; kitchen display, pickup board and live order tracking; reservations and floor management; walk-ins, ordering at the table and the waitlist).
-> Reports, the settings screen, notification templates and the remaining public pages are **not built yet**. See [docs/01-architecture.md](docs/01-architecture.md) §5 for the phase plan and [docs/02-design-direction.md](docs/02-design-direction.md) for the design.
+> **Status: all 6 phases are built.** It has been tested against a local PostgreSQL and a stand-in for Supabase, not yet against live Supabase, Stripe or Resend accounts: do a test order, a reservation and a test email after connecting yours.
+> See [docs/01-architecture.md](docs/01-architecture.md) for how it fits together and [docs/02-design-direction.md](docs/02-design-direction.md) for the design.
 
 ## What Phase 1 includes
 
@@ -34,7 +34,7 @@ A restaurant platform for the US market: an SEO-friendly customer website, a Sho
 3. In production: add a webhook endpoint `https://YOUR-SITE/api/stripe/webhook` for `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled`.
 4. Test card: `4242 4242 4242 4242`, any future date, any CVC.
 
-Online ordering settings live in the location's `settings` JSON: `onlineOrdering` (true/false), `pickupLeadMinutes` (default 20), `slotIntervalMinutes` (15), `pickupHorizonHours` (24). An admin screen for these comes in Phase 6.
+Pickup times, tax and the on/off switch are under **Admin → Settings → Orders & tax**.
 
 ## What Phase 3 includes
 
@@ -85,14 +85,7 @@ Owners, managers, waiters and cashiers can use reservations and the floor. Chefs
 ### Phase 4 setup
 
 1. Apply the new migration: `npx supabase db push`.
-2. Reservations are **off** until you switch them on. New projects get demo tables and settings from `supabase/seed.sql`. In an existing project, add your tables under **Floor → Edit layout**, then run this in the SQL editor (a settings screen comes in Phase 6):
-
-```sql
-update public.locations set settings = settings || '{"reservations": {"enabled": true, "leadMinutes": 60,
-  "horizonDays": 60, "slotMinutes": 15, "autoConfirmMaxParty": 6, "maxCoversPerSlot": 24, "lastSeatingMinutes": 60},
-  "turnTimes": {"2": 90, "4": 105, "6": 120}}';
-```
-
+2. Reservations are **off** until you switch them on. New projects get demo tables and settings from `supabase/seed.sql`. In an existing project, add your tables under **Floor → Edit layout**, then switch them on under **Settings → Reservations**.
 3. Reminders use the same daily job as the Phase 3 cleanup, now at 16:00 UTC (10 or 11 AM in Austin). Pick another hour in `vercel.json` if your restaurant is in another time zone: reminders only go out between 9 AM and 9 PM local time.
 
 ## What Phase 5 includes
@@ -111,11 +104,30 @@ update public.locations set settings = settings || '{"reservations": {"enabled":
 
 1. Apply the new migration: `npx supabase db push`.
 2. Set `NEXT_PUBLIC_SITE_URL` to your **final address** before printing QR codes: the address is part of the code.
-3. Ordering at the table and joining the waitlist online are **on** by default. To switch them off (a settings screen comes in Phase 6):
+3. Ordering at the table and joining the waitlist online are **on** by default. Switch them off under **Settings** (Orders & tax, and Reservations).
 
-```sql
-update public.locations set settings = settings || '{"tableOrdering": false, "onlineWaitlist": false}';
-```
+## What Phase 6 includes
+
+| Area | Built |
+|---|---|
+| Overview `/admin` | Today's sales and paid orders next to yesterday's, active orders, reservations, top sellers, things that need attention. Updates live. Sales are for owners and managers only |
+| Reports `/admin/reports` | Any range up to a year, compared with the period before: net sales by day or week, popular items, peak hours, tax, tips, refunds, order types, kitchen times, guests and no-shows. **CSV export** of days, items and every order (no contact details) |
+| Settings `/admin/settings` | Owner: name, address, website text, tax and service charge, ordering, reservations. Owner and manager: opening hours (several per day, past midnight), holidays, and the wording of all nine emails, with a preview and a test to yourself |
+| Customers `/admin/customers` | Search by name, email or phone; orders, spend, visits and no-shows per guest. Not visible to chefs |
+| Website `/admin/website` | Blog with drafts, scheduling and photos, plus guest testimonials |
+| Public pages | About, Contact (hours, map, directions), Order online, one page per menu category, Blog. Page transitions through the browser's View Transitions |
+| SEO | Share cards (Open Graph and X) on every public page, with the dish's or post's photo when there is one; `BlogPosting` data; sitemap with every page. The restaurant's name, cuisine, price range and social links come from Settings |
+| Security headers | Content Security Policy, HSTS, no framing, and more (`next.config.ts`) |
+| Accessibility and speed | axe finds no WCAG 2.1 A/AA problems on the checked public, report and settings pages, at phone and desktop widths. On a throttled phone profile the largest element paints in 1.1 to 1.4 s with almost no layout shift. This was a local lab test without photos: measure again on your own domain |
+
+**How sales are counted:** an order counts once it is paid and not cancelled, on its pickup or serving day. Net sales are items minus discounts, before tax, tips, service charge and refunds. Days follow the calendar in the restaurant's time zone, so an order at 00:30 belongs to the new day.
+
+### Phase 6 setup
+
+1. Apply the new migration: `npx supabase db push`.
+2. Go through **Settings → General** and replace the demo name, address and texts. Delete the two sample posts under **Website**.
+3. Optional map on the Contact page: create a Google Cloud API key, enable only the **Maps Embed API** (free), restrict the key to your website's address, and set it as `NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY` before building. Without it the page links to Google Maps.
+4. Optional, **development projects only**: run `supabase/demo-orders.sql` in the SQL editor to fill the reports with invented orders.
 
 ## Stack
 
@@ -196,7 +208,8 @@ supabase/seed.sql       Fictional demo restaurant + menu
 src/domain/             Pure TS business logic (money, pricing, schedules, CSV); no I/O, fully unit-tested
 src/server/             server-only: auth guard (DAL), Server Actions, queries, rate limiting
 src/lib/                Supabase clients, env validation, Zod schemas shared by client and server
-src/app/admin/(shell)/  Admin pages (orders, reservations, floor, menu, staff, overview)
+src/app/(site)/         Public website
+src/app/admin/(shell)/  Admin pages (overview, orders, reservations, floor, menu, customers, reports, website, staff, settings)
 src/app/(table)/        Ordering for a table: QR page, pre-order, staff order
 src/app/(ops)/          Kitchen screen and pickup board
 src/app/login, auth/    Sign-in, email link confirmation, set password; admin/mfa = TOTP
@@ -218,19 +231,23 @@ tests/unit, tests/db    Vitest projects
 - **Waitlist links** are random, and only their SHA-256 is stored.
 - **Payments** (Phase 2): Stripe Payment Element only. Card data never touches this app.
 
+- **Security headers** are set in `next.config.ts`. The Content Security Policy allows inline scripts, because prerendered pages can't carry a per-request nonce. It still blocks scripts from other sites, framing, and sending data elsewhere. If you add a third-party script or embed, add its address there.
+- **Blog posts and the About text** use a small set of formatting marks that become React elements, never raw HTML.
+- **Email log**: what was sent and what failed, without addresses, kept for 60 days.
+
 ## Free-tier notes
 
 See [docs/01-architecture.md §8](docs/01-architecture.md). The important ones:
 
 - **Vercel Hobby is for non-commercial use only.** Use it for development and demos. A live restaurant needs Pro or another host.
-- **Supabase Free pauses a project after about a week of inactivity and has no backups.** A backup job is planned. Use Pro for production.
+- **Supabase Free pauses a project after about a week of inactivity and has no backups.** Use Pro for production. Until then, run `npx supabase db dump --data-only -f backup.sql` regularly and keep the file somewhere private. Never commit it or upload it to GitHub: this repository is public and the file contains guests' details.
 - **Images are resized in the browser** to 640 px and 1600 px WebP before upload, so no paid image transformation is needed.
 - **Resend Free sends 100 emails a day** (3,000 a month), shared by orders and reservations. A busy restaurant will pass that: a booking uses two (confirmation and reminder) and a pickup order two. Waitlist parties who leave an email address add one each; orders at the table send none. The reminder job sends at most 50 per run.
 - `NEXT_PUBLIC_*` variables are inlined at **build** time. Set them before `npm run build`.
 
 ## Known limitations
 
-- Photos uploaded and then discarded without saving the item stay in Storage (small cost, no harm). A cleanup job is planned.
+- Photos uploaded and then discarded without saving the item stay in Storage (small cost, no harm). Delete them in the Supabase dashboard if they add up.
 - Combos are items with "choose a side / drink" modifier groups. There is no separate combo pricing engine yet.
 - `src/types/database.ts` is hand-written in the generated format until a project is linked (`npm run db:types`).
 - Refunds are full refunds on cancelled orders. Make partial refunds in the Stripe dashboard; the webhook records them.
@@ -241,4 +258,8 @@ See [docs/01-architecture.md §8](docs/01-architecture.md). The important ones:
 - Waits are estimates from average turn times, not promises.
 - Reminders that fail to send (for example over the email limit) are logged, not retried.
 - Seeded dishes have no photos; upload them in the admin and the site picks them up.
-- Security headers (CSP, HSTS) are planned for Phase 6.
+- Sold-out, price and text changes show on the site at once. Scheduled blog posts appear within about an hour of their time.
+- Closing a day doesn't cancel its reservations. The app tells you how many there are, so someone can contact the guests.
+- The order export stops at 50,000 orders per file. Split longer ranges.
+- There is no contact form (it would attract spam and use the email quota); the Contact page offers phone and email.
+- There is no automated pipeline yet: run `npm test`, `npm run typecheck` and `npm run lint` before deploying.

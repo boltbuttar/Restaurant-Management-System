@@ -6,7 +6,7 @@ import { formatCents } from "@/domain/money";
 import { publicEnv } from "@/lib/env";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { CartLineInput } from "@/domain/cart";
-import { escapeHtml, sendEmail } from "./email";
+import { escapeHtml, sendNotification } from "./email";
 import { itemIndex, loadMenu, type PublicMenu } from "./public-menu";
 import { stripe } from "./stripe";
 
@@ -174,13 +174,11 @@ export async function sendOrderConfirmation(orderId: string, token?: string) {
   if (!o.customer_email) return; // ordered at the table
   const [{ data: itemRows }, { data: loc }] = await Promise.all([
     db.from("order_items").select("name, quantity, modifiers, notes, line_total_cents").eq("order_id", orderId).order("sort"),
-    db.from("locations").select("name, phone, address_line1, city, region, postal_code, timezone").eq("id", o.location_id).single(),
+    db.from("locations").select("timezone").eq("id", o.location_id).single(),
   ]);
   if (!itemRows || !loc) return console.error("[email] order details missing", orderId);
   const items = itemRows.map((i) => ({ ...i, modifiers: (i.modifiers ?? []) as { name: string }[] }));
   const when = o.is_asap ? `ASAP (about ${formatSlot(new Date(o.pickup_at), new Date(o.created_at), loc.timezone)})` : formatSlot(new Date(o.pickup_at), new Date(o.created_at), loc.timezone);
-  const address = [loc.address_line1, [loc.city, loc.region].filter(Boolean).join(", "), loc.postal_code].filter(Boolean).join(" ");
-  const trackUrl = token ? `${publicEnv().NEXT_PUBLIC_SITE_URL}/order/track/${token}` : null;
   const paid = o.payment_status === "paid";
 
   const rows = items.map((i) => {
@@ -190,31 +188,24 @@ export async function sendOrderConfirmation(orderId: string, token?: string) {
   const money = (label: string, cents: number, bold = false) =>
     cents || bold ? `<tr><td style="padding:2px 0${bold ? ";font-weight:600" : ""}">${label}</td><td style="text-align:right${bold ? ";font-weight:600" : ""}">${formatCents(cents)}</td></tr>` : "";
 
-  const html = `<!doctype html><html><body style="margin:0;background:#F5F1EA;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1A1714">
-<div style="max-width:520px;margin:0 auto;padding:32px 24px">
-<p style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#B8431E;margin:0">${escapeHtml(loc.name)}</p>
-<h1 style="font-family:Georgia,serif;font-weight:400;font-size:30px;margin:8px 0 4px">Order #${o.order_number} is in.</h1>
-<p style="margin:0 0 20px">Thanks, ${escapeHtml(o.customer_name.split(" ")[0])}. Pickup: <strong>${escapeHtml(when)}</strong>.</p>
-${trackUrl ? `<p><a href="${trackUrl}" style="display:inline-block;background:#B8431E;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px">Track your order</a></p>` : ""}
-<table style="width:100%;border-collapse:collapse;margin-top:20px;border-top:1px solid #e3ddd3">${rows.join("")}</table>
-<table style="width:100%;border-collapse:collapse;margin-top:12px;border-top:1px solid #e3ddd3;padding-top:8px">
+  await sendNotification({
+    locationId: o.location_id,
+    kind: "order_confirmed",
+    to: o.customer_email,
+    values: { first_name: o.customer_name.split(" ")[0], order_number: String(o.order_number), pickup_time: when },
+    button: token ? { label: "Track your order", url: `${publicEnv().NEXT_PUBLIC_SITE_URL}/order/track/${token}` } : undefined,
+    details: {
+      html: `<table style="width:100%;border-collapse:collapse;margin-top:20px;border-top:1px solid #e3ddd3">${rows.join("")}</table>
+<table style="width:100%;border-collapse:collapse;margin-top:12px;border-top:1px solid #e3ddd3">
 ${money("Subtotal", o.subtotal_cents)}${money("Service charge", o.service_charge_cents)}${money("Tax", o.tax_cents)}${money("Tip", o.tip_cents)}${money(paid ? "Paid" : "Pay at the counter", o.total_cents, true)}
-</table>
-<p style="margin-top:24px;font-size:14px;color:#6b625a">${escapeHtml(address)}${loc.phone ? ` · ${escapeHtml(loc.phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "($1) $2-$3"))}` : ""}</p>
-</div></body></html>`;
-
-  const text = [
-    `${loc.name}: order #${o.order_number}`,
-    `Pickup: ${when}`,
-    "",
-    ...items.map((i) => `${i.quantity}x ${i.name}  ${formatCents(i.line_total_cents)}`),
-    "",
-    `Total: ${formatCents(o.total_cents)} (${paid ? "paid" : "pay at the counter"})`,
-    trackUrl ? `Track: ${trackUrl}` : "",
-    address,
-  ].join("\n");
-
-  await sendEmail({ to: o.customer_email, subject: `${loc.name}: order #${o.order_number} confirmed`, html, text });
+</table>`,
+      text: [
+        `Pickup: ${when}`,
+        ...items.map((i) => `${i.quantity}x ${i.name}  ${formatCents(i.line_total_cents)}`),
+        `Total: ${formatCents(o.total_cents)} (${paid ? "paid" : "pay at the counter"})`,
+      ].join("\n"),
+    },
+  });
 }
 
 /** Money that arrived for an order cancelled in the meantime goes straight back. */
@@ -258,21 +249,15 @@ export async function sendReadyEmail(orderId: string) {
     .select("order_number, customer_name, customer_email, location_id, payment_status, total_cents");
   const o = data?.[0];
   if (!o?.customer_email) return;
-  const { data: loc } = await db.from("locations").select("name, address_line1, city, region, postal_code").eq("id", o.location_id).single();
-  if (!loc) return;
-  const first = o.customer_name.split(" ")[0];
-  const address = [loc.address_line1, [loc.city, loc.region].filter(Boolean).join(", "), loc.postal_code].filter(Boolean).join(" ");
-  const pay = o.payment_status === "paid" ? "" : `Please pay ${formatCents(o.total_cents)} at the counter.`;
-  await sendEmail({
+  await sendNotification({
+    locationId: o.location_id,
+    kind: "order_ready",
     to: o.customer_email,
-    subject: `${loc.name}: order #${o.order_number} is ready`,
-    html: `<!doctype html><html><body style="margin:0;background:#F5F1EA;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1A1714">
-<div style="max-width:520px;margin:0 auto;padding:32px 24px">
-<p style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#B8431E;margin:0">${escapeHtml(loc.name)}</p>
-<h1 style="font-family:Georgia,serif;font-weight:400;font-size:30px;margin:8px 0 12px">Order #${o.order_number} is ready.</h1>
-<p>${escapeHtml(first)}, your food is waiting at the counter. ${pay}</p>
-<p style="color:#6b625a;font-size:14px">${escapeHtml(address)}</p></div></body></html>`,
-    text: `${first}, order #${o.order_number} is ready at the counter. ${pay}\n${loc.name}, ${address}`,
+    values: {
+      first_name: o.customer_name.split(" ")[0],
+      order_number: String(o.order_number),
+      payment_note: o.payment_status === "paid" ? "" : `Please pay ${formatCents(o.total_cents)} at the counter.`,
+    },
   });
 }
 

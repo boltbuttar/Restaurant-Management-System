@@ -1,32 +1,32 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { HoursList } from "@/components/site/hours-list";
 import { JsonLd } from "@/components/site/json-ld";
 import { MenuImage } from "@/components/site/menu-image";
 import { Motion } from "@/components/site/motion";
 import { OpenStatus } from "@/components/site/open-status";
-import { weeklyHours } from "@/domain/hours";
 import { formatCents } from "@/domain/money";
 import { describeWindow } from "@/domain/schedule";
-import { formatAddress, formatUsPhone } from "@/lib/format";
+import { directionsUrl, formatAddress, formatUsPhone } from "@/lib/format";
+import { getTestimonials } from "@/server/public-content";
 import { getPublicMenu } from "@/server/public-menu";
-import { restaurantJsonLd } from "@/server/seo";
+import { pageMetadata, restaurantJsonLd } from "@/server/seo";
 
-export const metadata: Metadata = {
-  title: { absolute: "Lumen Kitchen | Texas comfort food in Austin · Order pickup online" },
-  description: "Seasonal Texas comfort food on Lumen Way in downtown Austin. Order online for pickup, check today's hours and happy hour specials.",
-  alternates: { canonical: "/" },
-  openGraph: { type: "website", siteName: "Lumen Kitchen", locale: "en_US" },
-};
+export const generateMetadata = () =>
+  pageMetadata("/", (r) => ({
+    absolute: true,
+    title: `${r.name} | ${r.cuisine ? `${r.cuisine} restaurant` : "Restaurant"} in ${r.city} · Order pickup online`,
+    description: `${r.menu?.location.website.intro || r.menu?.location.website.headline || ""} Order online for pickup, reserve a table and check today's hours.`.trim(),
+  }));
 
 export default async function HomePage() {
-  const menu = await getPublicMenu();
+  const [menu, testimonials] = await Promise.all([getPublicMenu(), getTestimonials()]);
   if (!menu) return <NotConfigured />;
   const { location: l } = menu;
   const featured = menu.categories.map((c) => c.items.find((i) => i.isAvailable)).filter((i) => i !== undefined).slice(0, 3);
   const specials = menu.categories.flatMap((c) => c.items).filter((i) => i.specials.length > 0);
   const addr = formatAddress(l);
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name} ${addr.street} ${addr.cityLine}`)}`;
+  const mapsUrl = directionsUrl(l);
 
   return (
     <Motion>
@@ -39,11 +39,9 @@ export default async function HomePage() {
         <div className="relative mx-auto max-w-6xl px-5 pt-20 pb-24 sm:pt-28 sm:pb-32">
           <p data-rise className="text-sm tracking-[0.2em] text-smoke uppercase">{l.city}, {l.region === "TX" ? "Texas" : l.region}</p>
           <h1 data-split className="mt-5 max-w-4xl font-display xl:max-w-3xl text-6xl leading-[0.95] tracking-tight sm:text-8xl">
-            Texas comfort food, cooked with care.
+            {l.website.headline}
           </h1>
-          <p data-rise className="mt-8 max-w-xl text-lg text-char/80">
-            Smoked, fried, and slow-simmered on Lumen Way. Order ahead and we&apos;ll have it hot at the counter.
-          </p>
+          {l.website.intro && <p data-rise className="mt-8 max-w-xl text-lg text-char/80">{l.website.intro}</p>}
           <div data-rise className="mt-10 flex flex-wrap items-center gap-4">
             {l.ordering.enabled && (
               <Link href="/menu" className="inline-flex h-14 items-center gap-2 rounded-full bg-ember px-8 text-lg font-medium text-white hover:bg-ember-dark">
@@ -87,22 +85,39 @@ export default async function HomePage() {
         <section aria-labelledby="specials" className="bg-char text-bone">
           <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 md:grid-cols-[1fr_1.2fr]">
             <div data-reveal>
-              <p className="text-sm tracking-[0.2em] text-ember uppercase">{specials[0].specials[0].name}</p>
+              <p className="text-sm tracking-[0.2em] text-ember-light uppercase">{specials[0].specials[0].name}</p>
               <h2 id="specials" className="mt-3 font-display text-5xl tracking-tight">Happy hour prices.</h2>
               <p className="mt-4 text-bone/70">{describeWindow(specials[0].specials[0].window)}. Prices apply automatically when you order.</p>
             </div>
             <ul className="divide-y divide-bone/15">
               {specials.map((i) => (
                 <li key={i.id} data-reveal className="flex items-baseline justify-between gap-4 py-4">
-                  <Link href={`/menu/${i.slug}`} className="text-lg hover:text-ember">{i.name}</Link>
+                  <Link href={`/menu/${i.slug}`} className="text-lg hover:text-ember-light">{i.name}</Link>
                   <span className="tabular">
-                    <s className="mr-3 text-bone/45">{formatCents(i.priceCents)}</s>
+                    <s className="mr-3 text-bone/65">{formatCents(i.priceCents)}</s>
                     {formatCents(i.specials[0].priceCents)}
                   </span>
                 </li>
               ))}
             </ul>
           </div>
+        </section>
+      )}
+
+      {testimonials.length > 0 && (
+        <section aria-labelledby="guests" className="mx-auto max-w-6xl px-5 pt-20">
+          <h2 id="guests" data-reveal className="font-display text-5xl tracking-tight">What guests say</h2>
+          <ul className="mt-10 grid gap-x-10 gap-y-12 md:grid-cols-2">
+            {testimonials.map((t) => (
+              <li key={t.id} data-reveal>
+                <figure className="border-t border-char pt-6">
+                  <blockquote className="font-display text-2xl leading-snug sm:text-3xl">“{t.quote}”</blockquote>
+                  <figcaption className="mt-4 text-smoke">{t.author}{t.source && `, ${t.source}`}</figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
+          {l.website.googleUrl && <a href={l.website.googleUrl} target="_blank" rel="noopener noreferrer" className="mt-10 inline-flex items-center gap-2 text-ember underline-offset-4 hover:underline">Read more or leave a review on Google <ArrowRight className="size-4" aria-hidden /></a>}
         </section>
       )}
 
@@ -119,14 +134,7 @@ export default async function HomePage() {
         </div>
         <div data-reveal>
           <h3 className="text-sm tracking-[0.18em] text-smoke uppercase">Hours</h3>
-          <dl className="mt-4 divide-y divide-ash border-y border-ash">
-            {weeklyHours(menu.hours).map((d) => (
-              <div key={d.day} className="flex justify-between py-3">
-                <dt>{d.day}</dt>
-                <dd className="tabular text-char/80">{d.ranges.length ? d.ranges.join(", ") : "Closed"}</dd>
-              </div>
-            ))}
-          </dl>
+          <div className="mt-4"><HoursList hours={menu.hours} /></div>
         </div>
       </section>
     </Motion>
@@ -136,7 +144,7 @@ export default async function HomePage() {
 function NotConfigured() {
   return (
     <section className="mx-auto max-w-2xl px-5 py-32 text-center">
-      <h1 className="font-display text-6xl tracking-tight">Lumen Kitchen</h1>
+      <h1 className="font-display text-6xl tracking-tight">Almost ready</h1>
       <p className="mt-6 text-smoke">The site isn&apos;t connected to its database yet. Follow the setup steps in README.md.</p>
     </section>
   );

@@ -1,16 +1,12 @@
-import type { Metadata } from "next";
 import { JsonLd } from "@/components/site/json-ld";
 import { MenuBrowser } from "@/components/site/menu-browser";
 import { Motion } from "@/components/site/motion";
 import { OpenStatus } from "@/components/site/open-status";
 import { getPublicMenu } from "@/server/public-menu";
-import { breadcrumbJsonLd, menuJsonLd } from "@/server/seo";
+import { breadcrumbJsonLd, menuJsonLd, pageMetadata } from "@/server/seo";
 
-export const metadata: Metadata = {
-  title: "Menu · Order pickup online",
-  description: "The full Lumen Kitchen menu with prices, allergens and dietary info. Order online for pickup in downtown Austin.",
-  alternates: { canonical: "/menu" },
-};
+export const generateMetadata = () =>
+  pageMetadata("/menu", (r) => ({ title: "Menu · Order pickup online", description: `The full ${r.name} menu with prices, allergens and dietary info. Order online for pickup in ${r.city}.` }));
 
 export default async function MenuPage() {
   const menu = await getPublicMenu();

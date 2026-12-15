@@ -1,6 +1,6 @@
 # Restaurant OS: Architecture Plan (draft for approval)
 
-Status: **proposal, nothing built yet.** Defaults that are still open questions are marked **[DEFAULT]**. You can override any of them before Phase 1.
+Status: **approved and built (all 6 phases).** This is the plan as approved, with notes where the build differs; README.md describes what exists today. Accepted defaults are marked **[DEFAULT]**.
 
 ## 0. Assumed defaults
 
@@ -229,7 +229,7 @@ restaurant-os/
 | 3 | **KDS and order lifecycle** | KDS (tickets, timers, per-item bump, late alert, stations), pickup board, live tracking, admin order management, "ready" email | State-machine unit + DB tests, realtime e2e |
 | 4 | **Reservations and floor** | Availability engine, reserve flow, manage link, admin calendar + floor view, floor layout editor, reminders (pre-order moved to Phase 5) | Conflict tests incl. **concurrent** double-booking attempts |
 | 5 | **Walk-ins and QR ordering** | Seat walk-in, table statuses, QR generation/rotation, table ordering, staff order-on-behalf, waitlist | One party per table (concurrent), QR token scope |
-| 6 | **Reports and SEO polish** | Dashboard KPIs, sales/items/peak-hours/prep-time reports, CSV, blog, sitemap, JSON-LD audit, Lighthouse/CWV pass, a11y audit | Lighthouse CI budgets, axe checks |
+| 6 | **Reports and SEO polish** | Dashboard KPIs, sales/items/peak-hours/prep-time reports, CSV, blog, sitemap, JSON-LD audit, Lighthouse/CWV pass, a11y audit | Report, settings and content tests in Postgres; axe and Core Web Vitals checked locally (no CI pipeline) |
 
 ## 6. Security
 
@@ -239,7 +239,7 @@ restaurant-os/
 - **Rate limiting**: a Postgres `rate_limit_hit(key, limit, window)` function (no extra service), keyed by IP + route. It covers checkout, reservation create/modify, waitlist and login. Optional upgrade: Upstash Redis free tier.
 - **Payments**: Stripe Elements/Payment Element only, webhook signature verification, amounts computed server-side, idempotency keys on PaymentIntent creation, no card data stored anywhere.
 - **Tokens**: tracking/manage/QR tokens are 128-bit random. Manage tokens are stored **hashed**. QR tokens are rotatable.
-- **Headers**: CSP (allowing Stripe + Supabase), HSTS, `frame-ancestors 'none'`, Referrer-Policy.
+- **Headers** (`next.config.ts`): CSP (allowing Stripe + Supabase; inline scripts allowed, since prerendered pages can't use nonces), HSTS, `frame-ancestors 'none'`, Referrer-Policy.
 - **Privacy**: the pickup board shows order numbers only (optionally first name + last initial, which is a setting).
 
 ## 7. SEO plan
@@ -247,7 +247,7 @@ restaurant-os/
 - Public pages are static/ISR, so HTML ships with full content. The menu revalidates by tag on edit.
 - JSON-LD: `Restaurant` (a `LocalBusiness` subtype) with `openingHoursSpecification`, `servesCuisine`, `acceptsReservations`, `hasMenu`. `Menu` → `MenuSection` → `MenuItem` with `offers`. Also `ReserveAction` (potentialAction) on the Reserve page, `BreadcrumbList`, and `BlogPosting`.
   *Note:* Google shows no rich result for `Reservation`/`Menu` markup today. It is still valid schema.org and helps other consumers. LocalBusiness is what matters for Google.
-- `generateMetadata` per page, canonical URLs, OG/Twitter cards (generated OG images per menu category), `sitemap.ts`, `robots.ts` (disallow `/admin`, `/kds`, `/board`, `/t/`, `/order/track`).
+- `generateMetadata` per page, canonical URLs, OG/Twitter cards (one generated brand card; dishes and posts use their own photo), `sitemap.ts`, `robots.ts` (disallow `/admin`, `/kds`, `/board`, `/t/`, `/order/track`).
 - One NAP source of truth (the `locations` row) feeds the header, footer, contact page and JSON-LD, so they stay consistent with Google Business Profile.
 - Google Maps **Embed API** iframe (free, unlimited) is lazy-loaded behind a facade image so it doesn't hurt LCP.
 
@@ -258,7 +258,7 @@ restaurant-os/
 | **Vercel Hobby** | **Terms allow non-commercial use only.** A real restaurant taking orders is commercial | **Licensing risk, not technical.** | Fine for building/demo. For production, use Vercel Pro ($20/mo) **or** deploy the same app to Netlify/Cloudflare free tiers (check their terms). Please confirm |
 | Vercel Hobby cron | Limited frequency (daily-level) | Reminders | Use Supabase **pg_cron** (free) instead |
 | Vercel image optimization | Hobby has a monthly cap on image transformations | Menu images could exhaust it | Resize to WebP at upload (client-side), serve through a custom `next/image` loader with pre-generated sizes, so no Vercel transformations are needed |
-| **Supabase Free** | 500 MB DB, 1 GB storage, egress cap, **project pauses after ~7 days of no activity**, 2 projects max, no backups/PITR | A paused DB = site down. No backups = data-loss risk | Real traffic prevents pausing. Add a weekly `pg_dump` GitHub Action to private storage. Production: Supabase Pro ($25/mo) gives daily backups |
+| **Supabase Free** | 500 MB DB, 1 GB storage, egress cap, **project pauses after ~7 days of no activity**, 2 projects max, no backups/PITR | A paused DB = site down. No backups = data-loss risk | Real traffic prevents pausing. Run `supabase db dump` regularly to private storage (not GitHub: the repository is public). Production: Supabase Pro ($25/mo) gives daily backups |
 | Supabase Realtime | ~200 concurrent connections, message quota per month | Each KDS/board/tracking tab = 1 connection | Plenty for one location. Tracking pages unsubscribe on completion |
 | Supabase image transforms | Pro only | — | Not used (see above) |
 | **Resend Free** | 3,000 emails/mo, 100/day, 1 domain | A busy day could hit 100 | Only transactional mail. Log and degrade gracefully. Pro is $20/mo |

@@ -171,3 +171,27 @@ select ('00000000-0000-4000-8000-0000000001' || lpad(n::text, 2, '0'))::uuid, '0
     (12, 'P3', 'Patio', 2, 4, 'square', 15, 6, 3, 3), (13, 'P4', 'Patio', 2, 4, 'square', 20, 6, 3, 3)
   ) as t(n, label, area, smin, smax, shape, x, y, w, h)
 on conflict (id) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- Website details and two sample blog posts. No testimonials: only real
+-- quotes from real guests belong there (US FTC rules on fake reviews).
+-- ---------------------------------------------------------------------------
+update public.locations
+   set settings = jsonb_build_object('website', jsonb_build_object(
+         'headline', 'Texas comfort food, cooked with care.',
+         'intro', 'Smoked, fried, and slow-simmered on Lumen Way. Order ahead and we''ll have it hot at the counter.',
+         'about', E'Lumen Kitchen is a neighborhood restaurant on Lumen Way in downtown Austin. We cook the food we grew up with: smash burgers, fried chicken and vegetables that get the same attention as the meat.\n\n## How we cook\n\nAlmost everything starts in our own kitchen in the morning. We keep the menu short so we can make each dish well, and we take things off when an ingredient isn''t good enough that day.\n\n## Come as you are\n\nBring the kids, bring the team, or sit at the counter with a book. Walk-ins are always welcome, and bigger groups can [reserve a table](/reserve).',
+         'cuisines', jsonb_build_array('American', 'Texan'),
+         'priceRange', '$$')) || settings
+ where id = '00000000-0000-4000-8000-000000000001';
+
+insert into public.blog_posts (location_id, slug, title, excerpt, body, author, published_at) values
+  ('00000000-0000-4000-8000-000000000001', 'how-we-smash-a-burger', 'How we smash a burger',
+   'A hot griddle, a cold patty and about two minutes. The steps behind the Lumen Smash Burger.',
+   E'The **Lumen Smash Burger** starts with a very hot griddle and two small balls of cold beef.\n\n## Press once, then leave it alone\n\nWe press each patty flat in the first few seconds. After that, nobody touches it. Moving the meat breaks the crust before it forms.\n\n## What goes on top\n\n- American cheese, added while the second side cooks\n- Onion jam, cooked low for most of the afternoon\n- House sauce on both halves of a toasted brioche bun\n\n## Eat it soon\n\nA thin patty cools fast. If you order ahead, pick an arrival time you can keep and we will have it ready then. [Order for pickup](/order-online).',
+   'The Lumen Kitchen team', '2026-12-01 15:00+00'),
+  ('00000000-0000-4000-8000-000000000001', 'bringing-a-big-group', 'Bringing a big group? Start here',
+   'How to book for a larger party, order food ahead, and split the bill by order.',
+   E'Dinner for eight is fun. Waiting for eight seats is not. A little planning helps.\n\n## Book early\n\nYou can [reserve a table](/reserve) up to 60 days ahead. We confirm parties of more than six by hand, so you will get a second email once your table is set.\n\n## Order before you arrive\n\nYour confirmation email has a link to your booking. Use it to add food, and the kitchen starts when you sit down.\n\n## Paying\n\nEveryone can order from their own phone with the code on the table. All orders land on one bill, and each order can be paid separately.',
+   'The Lumen Kitchen team', '2026-12-08 15:00+00')
+on conflict (location_id, slug) do nothing;

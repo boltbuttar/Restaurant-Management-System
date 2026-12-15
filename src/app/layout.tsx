@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Instrument_Sans } from "next/font/google";
+import { getPublicMenu } from "@/server/public-menu";
 import "./globals.css";
 
 // Self-hosted at build time by next/font: no layout shift, no runtime request to Google.
@@ -11,11 +12,14 @@ const fraunces = Fraunces({
   axes: ["opsz", "SOFT"],
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
-  title: { default: "Lumen Kitchen", template: "%s | Lumen Kitchen" },
-  description: "Seasonal Texas comfort food in Austin. Order online for pickup or reserve a table.",
-};
+/** Defaults; public pages set their own with pageMetadata(). The name is the one in Settings. */
+export async function generateMetadata(): Promise<Metadata> {
+  const name = (await getPublicMenu())?.location.name ?? "Restaurant";
+  return {
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+    title: { default: name, template: `%s | ${name}` },
+  };
+}
 
 export const viewport: Viewport = { themeColor: "#f5f1ea" };
 

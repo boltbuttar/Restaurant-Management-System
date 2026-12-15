@@ -1,13 +1,10 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { WaitlistForm } from "@/components/site/waitlist-form";
 import { getPublicMenu } from "@/server/public-menu";
+import { pageMetadata } from "@/server/seo";
 
-export const metadata: Metadata = {
-  title: "Join the waitlist",
-  description: "No table free? Join the Lumen Kitchen waitlist from your phone and watch your place in line.",
-  alternates: { canonical: "/waitlist" },
-};
+export const generateMetadata = () =>
+  pageMetadata("/waitlist", (r) => ({ title: "Join the waitlist", description: `No table free? Join the ${r.name} waitlist from your phone and watch your place in line.` }));
 
 export default async function WaitlistPage() {
   const menu = await getPublicMenu();

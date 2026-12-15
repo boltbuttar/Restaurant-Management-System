@@ -204,6 +204,7 @@ export type Database = {
           reservation_id: string | null;
           table_label: string | null;
           is_held: boolean;
+          refunded_cents: number;
         } & Timestamps,
         "location_id" | "business_date" | "order_number" | "customer_name" | "pickup_at" |
         "subtotal_cents" | "total_cents" | "payment_method" | "payment_status" | "tracking_token_hash"
@@ -298,6 +299,42 @@ export type Database = {
         } & Timestamps,
         "location_id" | "guest_name" | "party_size" | "token_hash"
       >;
+      notification_templates: Table<
+        { location_id: string; kind: string; is_enabled: boolean; subject: string; heading: string; body: string; updated_at: string },
+        "location_id" | "kind" | "subject" | "heading" | "body"
+      >;
+      email_log: Table<
+        { id: number; location_id: string; kind: string; status: "sent" | "failed" | "skipped"; error: string | null; created_at: string },
+        "location_id" | "kind" | "status"
+      >;
+      blog_posts: Table<
+        {
+          id: string;
+          location_id: string;
+          slug: string;
+          title: string;
+          excerpt: string;
+          body: string;
+          author: string | null;
+          cover_path: string | null;
+          cover_alt: string | null;
+          published_at: string | null;
+        } & Timestamps,
+        "location_id" | "slug" | "title" | "excerpt" | "body"
+      >;
+      testimonials: Table<
+        {
+          id: string;
+          location_id: string;
+          quote: string;
+          author: string;
+          source: string | null;
+          is_published: boolean;
+          sort: number;
+          created_at: string;
+        },
+        "location_id" | "quote" | "author"
+      >;
       stripe_events: Table<{ event_id: string; type: string; processed_at: string }, "event_id" | "type">;
     };
     Views: { [_ in never]: never };
@@ -371,6 +408,9 @@ export type Database = {
       set_waitlist_status: { Args: { p_id: string; p_to: WaitlistStatus }; Returns: boolean };
       leave_waitlist: { Args: { p_token: string }; Returns: undefined };
       get_waitlist_entry: { Args: { p_token: string }; Returns: Json };
+      get_report: { Args: { p_location: string; p_from: string; p_to: string }; Returns: Json };
+      save_settings: { Args: { p_location: string; p_settings: Json; p_tax_bps?: number | null; p_service_bps?: number | null }; Returns: undefined };
+      save_opening_hours: { Args: { p_location: string; p_hours: Json }; Returns: undefined };
       get_order_tracking: { Args: { p_token: string }; Returns: Json };
     };
     Enums: {

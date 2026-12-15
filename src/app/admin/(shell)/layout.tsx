@@ -4,6 +4,7 @@ import { Toaster } from "sonner";
 import { PageSkeleton } from "@/components/admin/page-skeleton";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { requireStaff } from "@/server/auth";
+import { getPublicMenu } from "@/server/public-menu";
 import { AdminNav } from "./admin-nav";
 
 export const metadata: Metadata = {
@@ -38,5 +39,6 @@ export default function AdminShellLayout({ children }: LayoutProps<"/admin">) {
 
 async function Nav() {
   const staff = await requireStaff();
-  return <AdminNav role={staff.role} name={staff.displayName} />;
+  const menu = await getPublicMenu(); // cached
+  return <AdminNav role={staff.role} name={staff.displayName} restaurant={menu?.location.name ?? "Admin"} />;
 }

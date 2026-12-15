@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { guests } from "@/domain/availability";
 import { priceCart, type CartLineInput, type TipChoice } from "@/domain/cart";
 import { FRONT_ROLES } from "@/domain/reservation-state";
 import type { WaitLoad } from "@/domain/waitlist";
@@ -10,7 +11,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import type { OrderSource } from "@/lib/validation/dine-in";
 import type { OrderStatus, PaymentMethod, PaymentStatus } from "@/types/database";
 import { staffForAction } from "./auth";
-import { escapeHtml, sendEmail } from "./email";
+import { sendNotification } from "./email";
 import { itemIndex, loadMenu } from "./public-menu";
 import { getGuestReservation } from "./reservations";
 
@@ -110,17 +111,10 @@ export async function sendTableReadyEmail(entryId: string) {
   const db = createServiceClient();
   const { data: w } = await db.from("waitlist_entries").select("guest_name, guest_email, location_id, party_size").eq("id", entryId).single();
   if (!w?.guest_email) return;
-  const { data: l } = await db.from("locations").select("name").eq("id", w.location_id).single();
-  if (!l) return;
-  const first = w.guest_name.split(" ")[0];
-  await sendEmail({
+  await sendNotification({
+    locationId: w.location_id,
+    kind: "waitlist_ready",
     to: w.guest_email,
-    subject: `${l.name}: your table is ready`,
-    html: `<!doctype html><html><body style="margin:0;background:#F5F1EA;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1A1714">
-<div style="max-width:520px;margin:0 auto;padding:32px 24px">
-<p style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#B8431E;margin:0">${escapeHtml(l.name)}</p>
-<h1 style="font-family:Georgia,serif;font-weight:400;font-size:30px;margin:8px 0 12px">Your table is ready.</h1>
-<p>${escapeHtml(first)}, please come to the host stand. We'll hold your table for a few minutes.</p></div></body></html>`,
-    text: `${first}, your table at ${l.name} is ready. Please come to the host stand. We'll hold it for a few minutes.`,
+    values: { first_name: w.guest_name.split(" ")[0], guests: guests(w.party_size) },
   });
 }

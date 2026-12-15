@@ -1,5 +1,5 @@
 "use client";
-import { Armchair, CalendarDays, ChefHat, ClipboardList, LayoutDashboard, LogOut, Menu as MenuIcon, MonitorCheck, UtensilsCrossed, Users, X } from "lucide-react";
+import { Armchair, CalendarDays, ChartColumn, ChefHat, ClipboardList, Contact, Globe, LayoutDashboard, LogOut, Menu as MenuIcon, MonitorCheck, Settings, UtensilsCrossed, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -10,7 +10,6 @@ import type { StaffRole } from "@/types/rows";
 
 type NavItem = { href: string; label: string; icon: typeof LayoutDashboard; roles?: readonly StaffRole[]; exact?: boolean };
 
-// Later phases add Reports and Settings.
 const NAV: NavItem[] = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/admin/orders", label: "Orders", icon: ClipboardList },
@@ -19,7 +18,11 @@ const NAV: NavItem[] = [
   { href: "/kitchen", label: "Kitchen screen", icon: ChefHat },
   { href: "/board", label: "Pickup board", icon: MonitorCheck },
   { href: "/admin/menu", label: "Menu", icon: UtensilsCrossed },
+  { href: "/admin/customers", label: "Customers", icon: Contact, roles: FRONT_ROLES },
+  { href: "/admin/reports", label: "Reports", icon: ChartColumn, roles: ["owner", "manager"] },
+  { href: "/admin/website", label: "Website", icon: Globe, roles: ["owner", "manager"] },
   { href: "/admin/staff", label: "Staff", icon: Users, roles: ["owner", "manager"] },
+  { href: "/admin/settings", label: "Settings", icon: Settings, roles: ["owner", "manager"] },
 ];
 
 const ROLE_LABEL: Record<StaffRole, string> = {
@@ -30,7 +33,7 @@ const ROLE_LABEL: Record<StaffRole, string> = {
   cashier: "Cashier",
 };
 
-export function AdminNav({ role, name }: { role: StaffRole; name: string }) {
+export function AdminNav({ role, name, restaurant }: { role: StaffRole; name: string; restaurant: string }) {
   const pathname = usePathname();
   const router = useRouter();
   // The mobile menu is open only on the page where it was opened, so it
@@ -50,8 +53,8 @@ export function AdminNav({ role, name }: { role: StaffRole; name: string }) {
   return (
     <>
       {/* Mobile top bar */}
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-paper px-4 py-3 md:hidden print:hidden">
-        <span className="font-display text-xl">Lumen Kitchen</span>
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-paper px-4 py-3 md:hidden print:hidden">
+        <span className="font-display text-xl">{restaurant}</span>
         <button
           type="button"
           onClick={() => setOpenOn(open ? null : pathname)}
@@ -62,7 +65,7 @@ export function AdminNav({ role, name }: { role: StaffRole; name: string }) {
           {open ? <X className="size-5" /> : <MenuIcon className="size-5" />}
           <span className="sr-only">{open ? "Close navigation" : "Open navigation"}</span>
         </button>
-      </div>
+      </header>
 
       <aside
         id="admin-sidebar"
@@ -75,9 +78,9 @@ export function AdminNav({ role, name }: { role: StaffRole; name: string }) {
           Skip to content
         </a>
         <div className="hidden px-5 py-5 md:block">
-          <span className="font-display text-xl">Lumen Kitchen</span>
+          <span className="font-display text-xl">{restaurant}</span>
         </div>
-        <nav aria-label="Admin" className="flex-1 px-3 py-2">
+        <nav aria-label="Admin" className="flex-1 overflow-y-auto px-3 py-2">
           <ul className="space-y-1">
             {items.map((item) => {
               const active = isActive(item);

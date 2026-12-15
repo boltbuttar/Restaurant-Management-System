@@ -13,6 +13,7 @@
   --color-char: #1a1714;
   --color-ember: #b8431e;
   --color-ember-dark: #9a3818;
+  --color-ember-light: #e0714d; /* ember text on char */
   --color-ash: #d9d2c5;
   --color-smoke: #6b635a;
   --color-paper: #ffffff;
@@ -20,8 +21,8 @@
   --color-line: #e7e3dc; /* admin borders */
 
   /* Functional status colors (ops screens + admin badges only). Always paired with text/icon. */
-  --color-ok: #15803d;
-  --color-warn: #b45309;
+  --color-ok: #137239;
+  --color-warn: #a34a08;
   --color-danger: #b91c1c;
 
   --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
@@ -61,7 +62,34 @@
   animation: ticket-in 250ms ease-out;
 }
 
+/* Page transitions on the public site (src/app/(site)/template.tsx). The header stays put. */
+.site-header {
+  view-transition-name: site-header;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+::view-transition-old(.page-out) {
+  animation: page-out 120ms ease-in both;
+}
+::view-transition-new(.page-in) {
+  animation: page-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1) 80ms both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
   *,
   *::before,
   *::after {

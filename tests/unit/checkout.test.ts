@@ -32,6 +32,10 @@ const items = new Map([burger, lemonade].map((i) => [i.id, i]));
 const base = { items, now: TUE_4PM, pickupAt: TUE_4PM, timeZone: TZ, taxRateBps: 825, serviceChargeBps: 0, tip: { kind: "none" } as const };
 
 describe("computeTotals", () => {
+  it("handles three-decimal US rates such as New York City's 8.875%", () => {
+    const tax = (cents: number) => computeTotals([{ lineTotalCents: cents, taxExempt: false }], 887.5, 0, { kind: "none" }).taxCents;
+    expect([tax(1000), tax(400), tax(1399)]).toEqual([89, 36, 124]);
+  });
   it("taxes only non-exempt lines, rounds half-up once, never taxes tips", () => {
     const t = computeTotals([{ lineTotalCents: 1000, taxExempt: false }, { lineTotalCents: 500, taxExempt: true }], 825, 0, { kind: "percent", percent: 20 });
     expect(t).toEqual({ subtotalCents: 1500, serviceChargeCents: 0, taxCents: 83, tipCents: 300, totalCents: 1883 });

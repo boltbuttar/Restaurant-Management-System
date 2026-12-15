@@ -77,5 +77,6 @@ export const can = {
   editMenu: (s: Staff) => s.role === "owner" || s.role === "manager",
   toggleAvailability: (s: Staff) => ["owner", "manager", "chef"].includes(s.role),
   manageStaff: (s: Staff) => s.role === "owner",
+  viewReports: (s: Staff) => s.role === "owner" || s.role === "manager",
   viewStaff: (s: Staff) => s.role === "owner" || s.role === "manager",
 };

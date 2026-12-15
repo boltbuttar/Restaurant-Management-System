@@ -10,3 +10,10 @@ export function formatAddress(l: { addressLine1: string | null; addressLine2?: s
   const cityLine = [[l.city, l.region].filter(Boolean).join(", "), l.postalCode].filter(Boolean).join(" ");
   return { street, cityLine };
 }
+
+/** What Google Maps should look for: name plus address finds the business itself, not just the street number. */
+export const mapQuery = (l: { name: string } & Parameters<typeof formatAddress>[0]) => {
+  const a = formatAddress(l);
+  return `${l.name}, ${a.street}, ${a.cityLine}`;
+};
+export const directionsUrl = (l: Parameters<typeof mapQuery>[0]) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery(l))}`;

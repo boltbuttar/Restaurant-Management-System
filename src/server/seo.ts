@@ -1,9 +1,11 @@
 import "server-only";
+import type { Metadata } from "next";
 import { openingHoursSpecification } from "@/domain/hours";
 import { centsToDecimalString } from "@/domain/money";
 import { publicEnv } from "@/lib/env";
 import { menuImageUrl } from "@/lib/images";
-import type { PublicItem, PublicMenu } from "./public-menu";
+import type { PublicPost } from "./public-content";
+import { getPublicMenu, type PublicItem, type PublicMenu } from "./public-menu";
 
 /**
  * schema.org JSON-LD. One NAP source (the locations row) feeds these, the
@@ -11,6 +13,30 @@ import type { PublicItem, PublicMenu } from "./public-menu";
  */
 export function siteUrl(path = "") {
   return `${(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "")}${path}`;
+}
+
+/**
+ * Title, description, canonical URL and the cards that Facebook, iMessage, X
+ * and others show for a link. `image` is a full URL; without one the generated
+ * brand card is used. The text can depend on the restaurant's details.
+ */
+export async function pageMetadata(
+  path: string,
+  text: (r: { name: string; city: string; cuisine: string; menu: PublicMenu | null }) => { title: string; description: string; absolute?: boolean },
+  o: { image?: { url: string; alt: string }; article?: { publishedTime: string; modifiedTime: string } } = {},
+): Promise<Metadata> {
+  const menu = await getPublicMenu();
+  const name = menu?.location.name ?? "Restaurant";
+  const { title, description, absolute } = text({ name, city: menu?.location.city ?? "town", cuisine: menu?.location.website.cuisines[0] ?? "", menu });
+  const images = [o.image ?? { url: "/opengraph-image", width: 1200, height: 630, alt: name }];
+  const full = absolute ? title : `${title} | ${name}`;
+  return {
+    title: { absolute: full },
+    description,
+    alternates: { canonical: path },
+    openGraph: { title: full, description, url: path, siteName: name, locale: "en_US", images, ...(o.article ? { type: "article", ...o.article } : { type: "website" }) },
+    twitter: { card: "summary_large_image", title: full, description, images },
+  };
 }
 
 export function restaurantJsonLd(menu: PublicMenu) {
@@ -23,8 +49,10 @@ export function restaurantJsonLd(menu: PublicMenu) {
     url: siteUrl("/"),
     telephone: l.phone ?? undefined,
     email: l.email ?? undefined,
-    servesCuisine: ["American", "Texan"],
-    priceRange: "$$",
+    image: siteUrl("/opengraph-image"),
+    servesCuisine: l.website.cuisines.length ? l.website.cuisines : undefined,
+    priceRange: l.website.priceRange,
+    sameAs: [l.website.googleUrl, l.website.instagramUrl, l.website.facebookUrl].filter(Boolean),
     acceptsReservations: l.reservations.enabled ? siteUrl("/reserve") : false,
     hasMenu: siteUrl("/menu"),
     address: {
@@ -99,5 +127,20 @@ export function breadcrumbJsonLd(trail: { name: string; path: string }[]) {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: trail.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, item: siteUrl(t.path) })),
+  };
+}
+
+export function postJsonLd(post: PublicPost, restaurant: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: post.excerpt,
+    image: post.cover_path ? menuImageUrl(post.cover_path, 1600) : siteUrl("/opengraph-image"),
+    datePublished: post.published_at,
+    dateModified: post.updated_at > post.published_at ? post.updated_at : post.published_at,
+    author: post.author ? { "@type": "Person", name: post.author } : { "@type": "Organization", name: restaurant, url: siteUrl("/") },
+    publisher: { "@id": siteUrl("/#restaurant"), "@type": "Restaurant", name: restaurant },
+    mainEntityOfPage: siteUrl(`/blog/${post.slug}`),
   };
 }

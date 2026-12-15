@@ -138,7 +138,7 @@ export function Switch({
       aria-checked={checked}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="group inline-flex items-center gap-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+      className="group inline-flex items-center gap-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-50"
     >
       <span
         className={cn(

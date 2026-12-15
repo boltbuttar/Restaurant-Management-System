@@ -1,17 +1,16 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/site/json-ld";
 import { Motion } from "@/components/site/motion";
 import { ReserveForm } from "@/components/site/reserve-form";
 import { formatAddress, formatUsPhone } from "@/lib/format";
 import { getPublicMenu } from "@/server/public-menu";
-import { breadcrumbJsonLd, restaurantJsonLd } from "@/server/seo";
+import { breadcrumbJsonLd, pageMetadata, restaurantJsonLd } from "@/server/seo";
 
-export const metadata: Metadata = {
-  title: "Reserve a table in downtown Austin",
-  description: "Book a table at Lumen Kitchen online. See free times right away, get an email confirmation, and change or cancel whenever you need.",
-  alternates: { canonical: "/reserve" },
-};
+export const generateMetadata = () =>
+  pageMetadata("/reserve", (r) => ({
+    title: `Reserve a table in ${r.city}`,
+    description: `Book a table at ${r.name} online. See free times right away, get an email confirmation, and change or cancel whenever you need.`,
+  }));
 
 /** Static shell; only the free times are loaded live, in the browser. */
 export default async function ReservePage() {
