@@ -98,7 +98,7 @@ export function ItemsTable({
   }
 
   return (
-    <div className="rounded-xl border border-line bg-paper">
+    <div className="bg-paper shadow-paper">
       {/* Filters */}
       <div className="flex flex-wrap gap-2 border-b border-line p-3">
         <div className="relative min-w-48 flex-1">
@@ -138,7 +138,7 @@ export function ItemsTable({
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">Menu items</caption>
-          <thead className="border-b border-line text-left text-xs text-smoke uppercase">
+          <thead className="border-b border-line text-left text-sm text-smoke">
             <tr>
               {editable && (
                 <th scope="col" className="w-10 px-4 py-2">

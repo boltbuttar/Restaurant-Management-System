@@ -19,7 +19,7 @@ async function BlogAdminPage() {
       {posts.length === 0 ? (
         <EmptyState title="No posts yet">The Blog page stays out of the site menu until you publish one.</EmptyState>
       ) : (
-        <ul className="divide-y divide-line rounded-xl border border-line bg-paper">
+        <ul className="divide-y divide-line bg-paper shadow-paper">
           {posts.map((p) => {
             const at = p.published_at;
             const scheduled = at !== null && new Date(at).toISOString() > now;

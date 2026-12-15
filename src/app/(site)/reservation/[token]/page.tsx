@@ -53,11 +53,11 @@ async function Reservation({ params }: PageProps<"/reservation/[token]">) {
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-12 sm:py-16">
-      <p className="text-sm tracking-[0.18em] text-smoke uppercase">{l.name}</p>
+      <p className="text-lg text-smoke">{l.name}</p>
       <h1 className="mt-2 font-display text-5xl tracking-tight sm:text-6xl">{title}</h1>
       <p className="mt-4 text-lg text-char/80">{note}</p>
 
-      <dl className={`mt-10 grid gap-x-8 gap-y-5 rounded-3xl bg-paper p-6 sm:grid-cols-2 ${r.status === "cancelled" ? "text-smoke line-through" : ""}`}>
+      <dl className={`mt-10 grid gap-x-8 gap-y-5 bg-paper shadow-paper p-6 sm:grid-cols-2 ${r.status === "cancelled" ? "text-smoke line-through" : ""}`}>
         <Detail label="When">{formatDay(at, l.timezone)}<br />{formatClock(at, l.timezone)}</Detail>
         <Detail label="Who">{guests(r.party_size)}<br />{r.guest_name}</Detail>
         {r.table && <Detail label="Your table">Table {r.table}</Detail>}
@@ -74,7 +74,7 @@ async function Reservation({ params }: PageProps<"/reservation/[token]">) {
         />
       ) : (
         l.reservations.enabled && (
-          <Link href="/reserve" className="mt-8 inline-flex h-12 items-center rounded-full bg-ember px-6 font-medium text-white hover:bg-ember-dark">Book another table</Link>
+          <Link href="/reserve" className="mt-8 inline-flex h-12 items-center bg-char px-6 font-medium text-cream hover:bg-ember">Book another table</Link>
         )
       )}
 

@@ -32,10 +32,10 @@ export default async function OrderOnlinePage() {
     <Motion>
       <JsonLd data={restaurantJsonLd(menu)} />
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Order online", path: "/order-online" }])} />
-      <div className="mx-auto max-w-6xl px-5 pt-14 pb-24">
+      <div className="mx-auto max-w-[88rem] px-5 sm:px-[5%] pt-14 pb-24">
         <h1 data-split className="max-w-4xl font-display text-6xl tracking-tight sm:text-7xl">Order online, pick up hot.</h1>
         <div data-rise className="mt-8">
-          <Link href="/menu" className="inline-flex h-14 items-center gap-2 rounded-full bg-ember px-8 text-lg font-medium text-white hover:bg-ember-dark">Start your order <ArrowRight className="size-5" aria-hidden /></Link>
+          <Link href="/menu" className="inline-flex h-14 items-center gap-2 bg-char px-8 text-lg font-medium text-cream hover:bg-ember">Start your order <ArrowRight className="size-5" aria-hidden /></Link>
           <OpenStatus hours={menu.hours} closures={menu.closures} timeZone={l.timezone} className="mt-5 block min-h-6 text-smoke" />
         </div>
 

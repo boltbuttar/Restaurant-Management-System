@@ -10,12 +10,12 @@ export default async function OpengraphImage() {
   const l = (await getPublicMenu())?.location;
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#f5f1ea", color: "#1a1714", padding: 80, position: "relative", overflow: "hidden" }}>
-        <div style={{ position: "absolute", right: -140, top: -140, width: 520, height: 520, borderRadius: 520, background: "#b8431e" }} />
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#ddd0c0", color: "#2e2c1f", padding: 80, position: "relative", overflow: "hidden" }}>
+        <div style={{ position: "absolute", right: -140, top: -140, width: 520, height: 520, borderRadius: 520, background: "#8f3d22" }} />
         <div style={{ display: "flex", fontSize: 40 }}>{l?.name ?? "Restaurant"}</div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontSize: 88, lineHeight: 1.02, letterSpacing: -3, maxWidth: 820 }}>{l?.website.headline ?? "Good food, cooked with care."}</div>
-          <div style={{ display: "flex", fontSize: 32, marginTop: 36, color: "#6b635a" }}>{[l?.addressLine1, l?.city, l?.region].filter(Boolean).join(", ")}</div>
+          <div style={{ display: "flex", fontSize: 32, marginTop: 36, color: "#554e41" }}>{[l?.addressLine1, l?.city, l?.region].filter(Boolean).join(", ")}</div>
         </div>
       </div>
     ),

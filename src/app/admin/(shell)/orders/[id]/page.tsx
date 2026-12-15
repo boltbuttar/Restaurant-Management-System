@@ -31,7 +31,7 @@ async function OrderPage({ params }: PageProps<"/admin/orders/[id]">) {
       <LiveRefresh topic={`ops:${staff.locationId}`} isPrivate />
       <PageHeader title={`Order #${o.order_number}`} description={`Placed ${when(o.created_at)}`} back={{ href: "/admin/orders", label: "Orders" }} actions={<OrderActions order={o} role={staff.role} />} />
       <div className="mb-6 flex flex-wrap gap-2"><StatusBadge status={o.status} /><PaymentBadge method={o.payment_method} status={o.payment_status} cancelled={o.status === "cancelled"} /></div>
-      {o.status === "cancelled" && <p className="mb-6 rounded-xl border border-line bg-paper px-5 py-3 text-sm">Cancelled: {o.cancel_reason}</p>}
+      {o.status === "cancelled" && <p className="mb-6 bg-paper shadow-paper px-5 py-3 text-sm">Cancelled: {o.cancel_reason}</p>}
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <Card title="Items">
           <ul className="divide-y divide-line">

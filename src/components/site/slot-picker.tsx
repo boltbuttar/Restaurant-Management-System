@@ -163,7 +163,7 @@ function Pill({ name, checked, disabled, onChange, className, children }: { name
     <label
       className={cn(
         "flex cursor-pointer items-center rounded-xl border has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ember",
-        checked ? "border-char bg-char text-bone" : disabled ? "cursor-not-allowed border-transparent bg-ash/40 text-smoke" : "border-ash bg-paper hover:border-char",
+        checked ? "border-char bg-char text-cream" : disabled ? "cursor-not-allowed border-transparent bg-ash/40 text-smoke" : "border-ash bg-paper hover:border-char",
         className,
       )}
     >

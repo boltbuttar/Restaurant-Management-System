@@ -60,25 +60,25 @@ export function KitchenScreen({ initial, locationId, role, settings }: { initial
 
   // No clock on the server: render the frame, then the tickets on the client.
   return (
-    <div className="flex min-h-dvh flex-col bg-char text-bone">
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-bone/15 px-5 py-3">
+    <div className="flex min-h-dvh flex-col bg-char text-cream">
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-cream/15 px-5 py-3">
         <BackToAdmin />
         <h1 className="font-display text-2xl">Kitchen</h1>
         <LiveDot live={live && !stale} />
         <div role="group" aria-label="Station" className="flex flex-wrap gap-2">
           {["all", ...stations].map((s) => (
             <button key={s} type="button" aria-pressed={station === s} onClick={() => setStation(s)}
-              className="h-12 rounded-full border border-bone/25 px-5 text-base aria-pressed:border-bone aria-pressed:bg-bone aria-pressed:text-char">
+              className="h-12 border border-cream/25 px-5 text-base aria-pressed:border-cream aria-pressed:bg-bone aria-pressed:text-char">
               {s === "all" ? "All stations" : tagLabel(s)}
             </button>
           ))}
         </div>
         <div className="ml-auto flex items-center gap-2">
           <button type="button" aria-pressed={sound} onClick={() => { setSound(!sound); if (!sound) chime(); }}
-            className="inline-flex h-12 items-center gap-2 rounded-full border border-bone/25 px-5">
+            className="inline-flex h-12 items-center gap-2 border border-cream/25 px-5">
             {sound ? <Bell className="size-5" aria-hidden /> : <BellOff className="size-5" aria-hidden />} Sound {sound ? "on" : "off"}
           </button>
-          <button type="button" onClick={() => document.documentElement.requestFullscreen?.()} aria-label="Full screen" className="flex size-12 items-center justify-center rounded-full border border-bone/25">
+          <button type="button" onClick={() => document.documentElement.requestFullscreen?.()} aria-label="Full screen" className="flex size-12 items-center justify-center border border-cream/25">
             <Maximize className="size-5" aria-hidden />
           </button>
         </div>
@@ -91,27 +91,27 @@ export function KitchenScreen({ initial, locationId, role, settings }: { initial
           {columns.map((c) => (
             <section key={c.title} aria-label={c.title}>
               <h2 className="mb-3 flex items-baseline justify-between text-xl font-semibold">
-                {c.title} <span className="tabular text-bone/60">{c.tickets.length}</span>
+                {c.title} <span className="tabular text-cream/60">{c.tickets.length}</span>
               </h2>
               <ul className="space-y-4">
                 {c.tickets.map((x) => (
                   <Ticket key={x.o.id} order={x.o} items={x.items} timing={x.t} role={role} allStations={station === "all"} settings={settings} now={now} onDone={refetch} />
                 ))}
               </ul>
-              {c.tickets.length === 0 && <p className="rounded-2xl border border-dashed border-bone/20 p-6 text-center text-bone/60">Nothing here</p>}
+              {c.tickets.length === 0 && <p className="rounded-2xl border border-dashed border-cream/20 p-6 text-center text-cream/60">Nothing here</p>}
             </section>
           ))}
         </main>
       )}
 
       {second > 0 && later.length > 0 && (
-        <details className="border-t border-bone/15 px-5 py-4">
+        <details className="border-t border-cream/15 px-5 py-4">
           <summary className="cursor-pointer text-lg font-medium">Scheduled for later ({later.length})</summary>
           <ul className="mt-3 grid gap-2 md:grid-cols-3">
             {later.map(({ o, items }) => (
               <li key={o.id} className="rounded-xl bg-bone/10 p-4">
                 <p className="text-lg font-semibold">#{o.order_number} · {formatSlot(new Date(o.pickup_at), now, settings.timeZone)}{o.is_held && " · cook when seated"}</p>
-                <p className="text-bone/75">{items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
+                <p className="text-cream/75">{items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
               </li>
             ))}
           </ul>

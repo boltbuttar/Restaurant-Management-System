@@ -12,7 +12,7 @@ export default async function CheckoutPage() {
   }
   const stripeKey = isStripeConfigured() ? process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY! : null;
   return (
-    <div className="mx-auto max-w-6xl px-5 py-12">
+    <div className="mx-auto max-w-[88rem] px-5 sm:px-[5%] py-12">
       <h1 className="mb-10 font-display text-5xl tracking-tight sm:text-6xl">Checkout</h1>
       <CheckoutForm
         hours={menu.hours}

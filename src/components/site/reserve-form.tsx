@@ -69,7 +69,7 @@ export function ReserveForm({ config }: { config: BookingConfig }) {
         )}
       </div>
 
-      <div className="h-fit space-y-4 rounded-3xl bg-paper p-6 lg:sticky lg:top-24">
+      <div className="h-fit space-y-4 bg-paper shadow-paper p-6 lg:sticky lg:top-24">
         <h2 className="font-display text-2xl">Your details</h2>
         <p aria-live="polite" className="border-y border-ash py-3">
           {choice.at ? (
@@ -95,7 +95,7 @@ export function ReserveForm({ config }: { config: BookingConfig }) {
         </Field>
         {needsApproval && <p className="rounded-xl bg-bone p-3 text-sm">We confirm groups over {config.rules.autoConfirmMaxParty} by hand. We&apos;ll hold a table and email you once it&apos;s confirmed.</p>}
         {failure && <p role="alert" className="text-sm text-danger">{failure}</p>}
-        <button type="submit" disabled={pending} className="flex h-14 w-full items-center justify-center rounded-full bg-ember text-lg font-medium text-white hover:bg-ember-dark disabled:bg-smoke">
+        <button type="submit" disabled={pending} className="flex h-14 w-full items-center justify-center bg-char text-lg font-medium text-cream hover:bg-ember disabled:bg-smoke">
           {pending ? "Booking…" : needsApproval ? "Request this table" : "Book this table"}
         </button>
         <p className="text-center text-xs text-smoke">Free to book. Change or cancel any time from your email.</p>

@@ -16,7 +16,7 @@ export default async function AboutPage() {
     <Motion>
       {menu && <JsonLd data={restaurantJsonLd(menu)} />}
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "About", path: "/about" }])} />
-      <div className="mx-auto max-w-6xl px-5 pt-14 pb-24">
+      <div className="mx-auto max-w-[88rem] px-5 sm:px-[5%] pt-14 pb-24">
         <h1 data-split className="max-w-4xl font-display text-6xl tracking-tight sm:text-7xl">About {menu?.location.name ?? "us"}</h1>
         <div className="mt-12 grid items-start gap-12 md:grid-cols-[1.4fr_1fr]">
           <div data-rise>

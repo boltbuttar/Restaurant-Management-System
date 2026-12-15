@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Shade } from "@/components/shade";
 import { BrandName } from "@/components/site/brand-name";
 import { Suspense } from "react";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -8,12 +9,13 @@ export const metadata: Metadata = { title: "Staff sign in", robots: { index: fal
 
 export default function LoginPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-bone px-4 py-12">
+    <main className="relative isolate flex min-h-screen items-center justify-center overflow-hidden bg-bone px-4 py-12">
+      <Shade className="-top-24 left-[30%] -z-10 w-[52rem]" />
       <div className="w-full max-w-sm">
         <BrandName />
-        <h1 className="mt-6 text-xl font-semibold">Staff sign in</h1>
+        <h1 className="mt-6 font-display text-2xl">Staff sign in</h1>
         <p className="mt-1 text-sm text-smoke">Accounts are created by invitation from the owner.</p>
-        <div className="mt-6 rounded-xl border border-ash bg-paper p-6">
+        <div className="mt-6 bg-paper p-6 shadow-paper">
           {isSupabaseConfigured() ? (
             <Suspense>
               <LoginForm />

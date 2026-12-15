@@ -16,7 +16,7 @@ export function AddItemButton({ item, timeZone }: { item: PublicItem; timeZone: 
           setOpen(true);
           requestAnimationFrame(() => dialog.current?.showModal());
         }}
-        className="inline-flex h-14 items-center rounded-full bg-ember px-8 text-lg font-medium text-white hover:bg-ember-dark disabled:bg-smoke"
+        className="inline-flex h-14 items-center bg-char px-8 text-lg font-medium text-cream hover:bg-ember disabled:bg-smoke"
       >
         {item.isAvailable ? "Add to bag" : "Sold out today"}
       </button>

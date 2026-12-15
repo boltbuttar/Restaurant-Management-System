@@ -48,13 +48,13 @@ function Ordering({ source, restaurant, place, categories, timeZone, canOrder, s
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-char/10 bg-bone/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
+        <div className="mx-auto flex h-20 max-w-[88rem] items-center justify-between gap-4 px-5 sm:px-[5%]">
           <p className="min-w-0 truncate font-display text-2xl tracking-tight">{restaurant}</p>
           <div className="flex shrink-0 items-center gap-3">
             <span className="font-medium">{place}</span>
             {canOrder && (
               <button id="bag-button" type="button" onClick={show} aria-label={`Your order, ${count} ${count === 1 ? "item" : "items"}`}
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-char px-4 text-sm font-medium text-bone hover:bg-ember">
+                className="inline-flex h-11 items-center gap-2 bg-char px-4 text-sm font-medium text-cream hover:bg-ember">
                 <ClipboardList className="size-4" aria-hidden /><span className="tabular" aria-hidden>{count}</span>
               </button>
             )}
@@ -64,7 +64,7 @@ function Ordering({ source, restaurant, place, categories, timeZone, canOrder, s
 
       <main id="main" className={canOrder && count ? "pb-20" : undefined}>
         <div role="status">
-          {sent !== null && canOrder && <p className="mx-auto mt-6 max-w-6xl px-5"><span className="block rounded-2xl bg-ok/10 px-5 py-4 font-medium text-ok">Order #{sent}: {sentMessage}</span></p>}
+          {sent !== null && canOrder && <p className="mx-auto mt-6 max-w-[88rem] px-5 sm:px-[5%]"><span className="block rounded-2xl bg-ok/10 px-5 py-4 font-medium text-ok">Order #{sent}: {sentMessage}</span></p>}
         </div>
         {children}
         <MenuBrowser categories={categories} timeZone={timeZone} orderingEnabled={canOrder} inPlace />
@@ -72,7 +72,7 @@ function Ordering({ source, restaurant, place, categories, timeZone, canOrder, s
 
       {canOrder && count > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ash bg-bone/95 p-3 backdrop-blur">
-          <button type="button" onClick={show} className="mx-auto flex h-14 w-full max-w-md items-center justify-center rounded-full bg-ember text-lg font-medium text-white hover:bg-ember-dark">
+          <button type="button" onClick={show} className="mx-auto flex h-14 w-full max-w-md items-center justify-center bg-char text-lg font-medium text-cream hover:bg-ember">
             Review order ({count})
           </button>
         </div>
@@ -82,7 +82,7 @@ function Ordering({ source, restaurant, place, categories, timeZone, canOrder, s
         className="m-0 ml-auto h-dvh max-h-dvh w-full max-w-md bg-bone p-0 text-char backdrop:bg-char/40 open:flex open:flex-col">
         <div className="flex items-center justify-between border-b border-ash px-6 py-5">
           <h2 id="order-title" className="font-display text-3xl">Your order</h2>
-          <button type="button" onClick={() => dialog.current?.close()} className="rounded-full p-2 hover:bg-ash/60" aria-label="Close"><X className="size-5" aria-hidden /></button>
+          <button type="button" onClick={() => dialog.current?.close()} className="p-2 hover:bg-ash/60" aria-label="Close"><X className="size-5" aria-hidden /></button>
         </div>
         {open && (
           <OrderSheet

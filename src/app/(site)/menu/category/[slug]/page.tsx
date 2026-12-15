@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** One page per category, for people searching "burgers in Austin". */
 export default function CategoryPage({ params }: Props) {
   return (
-    <Suspense fallback={<div className="mx-auto h-[70vh] max-w-6xl px-5 pt-14"><div className="h-16 w-72 animate-pulse rounded-2xl bg-ash/50" /></div>}>
+    <Suspense fallback={<div className="mx-auto h-[70vh] max-w-[88rem] px-5 sm:px-[5%] pt-14"><div className="h-16 w-72 animate-pulse rounded-2xl bg-ash/50" /></div>}>
       <Category params={params} />
     </Suspense>
   );
@@ -37,17 +37,17 @@ async function Category({ params }: { params: Props["params"] }) {
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Menu", path: "/menu" }, { name: c.name, path: `/menu/category/${c.slug}` }])} />
-      <header className="mx-auto max-w-6xl px-5 pt-14 pb-4">
+      <header className="mx-auto max-w-[88rem] px-5 sm:px-[5%] pt-14 pb-4">
         <nav aria-label="Breadcrumb" className="text-sm text-smoke"><Link href="/menu" className="hover:text-ember">Menu</Link> <span aria-hidden>/</span> <span aria-current="page">{c.name}</span></nav>
         <h1 className="mt-4 font-display text-6xl tracking-tight sm:text-7xl">{c.name}</h1>
         {c.description && <p className="mt-4 max-w-2xl text-lg text-char/80">{c.description}</p>}
         {c.window && <p className="mt-2 text-smoke">Served {formatTime12h(c.window.start)}–{formatTime12h(c.window.end)}</p>}
       </header>
       <MenuBrowser single categories={[c]} timeZone={menu.location.timezone} orderingEnabled={menu.location.ordering.enabled} />
-      <nav aria-label="More of the menu" className="mx-auto max-w-6xl border-t border-ash px-5 py-12">
+      <nav aria-label="More of the menu" className="mx-auto max-w-[88rem] border-t border-ash px-5 sm:px-[5%] py-12">
         <ul className="flex flex-wrap gap-2">
           {menu.categories.filter((x) => x.id !== c.id).map((x) => (
-            <li key={x.id}><Link href={`/menu/category/${x.slug}`} className="inline-block rounded-full border border-char px-5 py-2.5 text-sm font-medium hover:bg-char hover:text-bone">{x.name}</Link></li>
+            <li key={x.id}><Link href={`/menu/category/${x.slug}`} className="inline-block border border-char px-5 py-2.5 text-sm font-medium hover:bg-char hover:text-cream">{x.name}</Link></li>
           ))}
         </ul>
       </nav>

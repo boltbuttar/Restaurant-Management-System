@@ -15,8 +15,8 @@ export function Stat({ label, value, href, tone, note, delta, versus }: {
   const up = (delta ?? 0) > 0.0005, down = (delta ?? 0) < -0.0005;
   const body = (
     <>
-      <p className="text-sm text-smoke">{label}</p>
-      <p className={cn("mt-1 text-3xl font-semibold", tone === "warn" && "text-warn")}>{value}</p>
+      <p>{label}</p>
+      <p className={cn("tabular mt-1 text-4xl font-light tracking-tight", tone === "warn" && "text-warn")}>{value}</p>
       {note && <p className="mt-1 text-sm text-smoke">{note}</p>}
       {delta === null && <p className="mt-1 text-sm text-smoke">Nothing earlier to compare with</p>}
       {typeof delta === "number" && (
@@ -31,8 +31,8 @@ export function Stat({ label, value, href, tone, note, delta, versus }: {
       )}
     </>
   );
-  const cls = "block rounded-xl border border-line bg-paper p-5";
-  return href ? <Link href={href} className={`${cls} hover:border-ash`}>{body}</Link> : <div className={cls}>{body}</div>;
+  const cls = "block border-t border-char/30 pt-4";
+  return href ? <Link href={href} className={`${cls} hover:border-char`}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
 /** Ranked rows with a thin bar each; the rows are the table view. */

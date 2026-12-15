@@ -1,4 +1,18 @@
-# Design Direction (draft for approval)
+# Design Direction
+
+## Current design: Ombra (chosen Dec 2026)
+
+*Soft light on a plaster wall.* This replaces the palette, type and mood in sections 2 to 4 below, which are kept for history. The motion, performance and accessibility rules still apply.
+
+- **Light is the decoration.** An olive branch throws its shadow at the top of every page (`components/shade.tsx`), swaying slowly. The home page has an afternoon and an evening light (`components/site/wall.tsx`); it follows the restaurant's clock and guests can switch it.
+- **Food sits on round plates, words sit on paper.** Plates are the only big round shapes. Cards are white paper with square corners and one long, soft shadow (`shadow-paper`).
+- **Colors** (`globals.css`): Bone `#DDD0C0` plaster, Char `#2E2C1F` dark olive for text and main buttons, Ember `#8F3D22` terracotta for links, focus, selected things and charts. Paper `#FFFDF8`, Cream `#FFF8EE` for text on dark.
+- **Type:** Marcellus for headings (one weight, never faked bold), Figtree for everything else. Money, times and order numbers are always Figtree: Marcellus draws zero like a capital O.
+- **Kitchen screen and pickup board** stay dark and high contrast, for reading from across the room.
+
+---
+
+# Original direction
 
 ## 1. References
 

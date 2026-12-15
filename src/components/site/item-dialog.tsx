@@ -84,7 +84,7 @@ export function ItemDialog({
         <button
           type="button"
           onClick={() => dialogRef.current?.close()}
-          className="absolute top-3 right-3 rounded-full bg-bone/90 p-2 hover:bg-bone"
+          className="absolute top-3 right-3 bg-bone/90 p-2 hover:bg-bone"
           aria-label="Close"
         >
           <X className="size-5" aria-hidden />
@@ -144,11 +144,11 @@ export function ItemDialog({
       </div>
       <div className="flex shrink-0 items-center gap-3 border-t border-ash px-6 py-4">
         <div className="flex items-center gap-1" role="group" aria-label="Quantity">
-          <button type="button" className="rounded-full border border-ash p-2 hover:border-char disabled:opacity-40" onClick={() => setQuantity((q) => q - 1)} disabled={quantity <= 1} aria-label="Decrease quantity">
+          <button type="button" className="border border-ash p-2 hover:border-char disabled:opacity-40" onClick={() => setQuantity((q) => q - 1)} disabled={quantity <= 1} aria-label="Decrease quantity">
             <Minus className="size-4" aria-hidden />
           </button>
           <span className="tabular w-8 text-center" aria-live="polite">{quantity}</span>
-          <button type="button" className="rounded-full border border-ash p-2 hover:border-char disabled:opacity-40" onClick={() => setQuantity((q) => q + 1)} disabled={quantity >= MAX_LINE_QUANTITY} aria-label="Increase quantity">
+          <button type="button" className="border border-ash p-2 hover:border-char disabled:opacity-40" onClick={() => setQuantity((q) => q + 1)} disabled={quantity >= MAX_LINE_QUANTITY} aria-label="Increase quantity">
             <Plus className="size-4" aria-hidden />
           </button>
         </div>
@@ -157,7 +157,7 @@ export function ItemDialog({
           type="button"
           onClick={add}
           disabled={!item.isAvailable}
-          className="flex h-12 flex-1 items-center justify-between rounded-full bg-ember px-6 font-medium text-white hover:bg-ember-dark disabled:bg-smoke"
+          className="flex h-12 flex-1 items-center justify-between bg-char px-6 font-medium text-cream hover:bg-ember disabled:bg-smoke"
         >
           <span>{item.isAvailable ? addLabel : "Sold out"}</span>
           <span className="tabular">{formatCents(unit * quantity)}</span>
@@ -174,7 +174,7 @@ export function ItemFacts({ item }: { item: Pick<PublicItem, "dietaryTags" | "al
       {item.dietaryTags.length > 0 && (
         <ul className="flex flex-wrap gap-1.5" aria-label="Dietary">
           {item.dietaryTags.map((t) => (
-            <li key={t} className="rounded-full border border-char/15 px-2.5 py-0.5">{tagLabel(t)}</li>
+            <li key={t} className="border border-char/15 px-2.5 py-0.5">{tagLabel(t)}</li>
           ))}
         </ul>
       )}

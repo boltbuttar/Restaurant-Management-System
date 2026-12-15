@@ -14,7 +14,7 @@ export const cn = (...v: ClassValue[]) => clsx(v);
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 const variants: Record<Variant, string> = {
   primary: "bg-char text-paper hover:bg-char/90 disabled:bg-char/40",
-  secondary: "bg-paper text-char border border-line hover:bg-mist disabled:text-smoke",
+  secondary: "bg-paper text-char border border-char/70 hover:bg-mist disabled:text-smoke",
   ghost: "text-char hover:bg-char/5 disabled:text-smoke",
   danger: "bg-paper text-danger border border-line hover:bg-danger/5 disabled:opacity-50",
 };
@@ -51,7 +51,7 @@ export function ButtonLink({
 // Form fields
 // ---------------------------------------------------------------------------
 const control =
-  "w-full rounded-lg border border-line bg-paper px-3 text-sm text-char placeholder:text-smoke/70 " +
+  "rounded-lg border border-ash bg-paper px-3 text-sm text-char placeholder:text-smoke/70 " +
   "focus:border-char focus:outline-none focus-visible:outline-2 focus-visible:outline-ember " +
   "aria-[invalid=true]:border-danger disabled:bg-mist";
 
@@ -96,16 +96,19 @@ export const fieldAria = (id: string, error?: string, hint?: boolean) => ({
   "aria-describedby": error ? `${id}-error` : hint ? `${id}-hint` : undefined,
 });
 
+/** Fields fill their row unless the caller sets a width. */
+const width = (className?: string) => !/(^|\s)w-/.test(className ?? "") && "w-full";
+
 export function Input({ className, ...props }: ComponentProps<"input">) {
-  return <input className={cn(control, "h-10", className)} {...props} />;
+  return <input className={cn(control, width(className), "h-10", className)} {...props} />;
 }
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
-  return <textarea className={cn(control, "min-h-24 py-2", className)} {...props} />;
+  return <textarea className={cn(control, width(className), "min-h-24 py-2", className)} {...props} />;
 }
 
 export function Select({ className, ...props }: ComponentProps<"select">) {
-  return <select className={cn(control, "h-10 pr-8", className)} {...props} />;
+  return <select className={cn(control, width(className), "h-10 pr-8", className)} {...props} />;
 }
 
 export function Checkbox({ label, className, ...props }: ComponentProps<"input"> & { label: ReactNode }) {
@@ -173,15 +176,15 @@ export function PageHeader({
   back?: { href: string; label: string };
 }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         {back && (
           <Link href={back.href} className="mb-1 inline-block text-sm text-smoke hover:text-char">
             ← {back.label}
           </Link>
         )}
-        <h1 className="truncate text-2xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="mt-1 text-sm text-smoke">{description}</p>}
+        <h1 className="font-display text-4xl leading-tight tracking-tight break-words sm:text-5xl">{title}</h1>
+        {description && <p className="mt-2 text-smoke">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </header>
@@ -190,14 +193,14 @@ export function PageHeader({
 
 export function Card({ title, children, className, actions }: { title?: ReactNode; children: ReactNode; className?: string; actions?: ReactNode }) {
   return (
-    <section className={cn("rounded-xl border border-line bg-paper", className)}>
+    <section className={cn("bg-paper shadow-paper", className)}>
       {title && (
-        <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-3">
-          <h2 className="text-sm font-semibold">{title}</h2>
+        <div className="flex items-center justify-between gap-2 px-6 pt-5">
+          <h2 className="font-display text-2xl">{title}</h2>
           {actions}
         </div>
       )}
-      <div className="p-5">{children}</div>
+      <div className={title ? "px-6 pt-4 pb-6" : "p-6"}>{children}</div>
     </section>
   );
 }
@@ -211,7 +214,7 @@ const tones: Record<Tone, string> = {
   accent: "bg-ember/10 text-ember",
 };
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium", tones[tone])}>{children}</span>;
+  return <span className={cn("inline-flex items-center px-2 py-0.5 text-xs font-medium", tones[tone])}>{children}</span>;
 }
 
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {

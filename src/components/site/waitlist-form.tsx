@@ -18,12 +18,12 @@ export function WaitlistForm({ hours, closures, timeZone }: { hours: HoursRow[];
   const field = (k: keyof typeof form) => ({ value: form[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value }) });
 
   if (minute > 0 && !isOpenAt(hours, new Set(closures), new Date(minute * 60_000), timeZone)) {
-    return <p className="rounded-3xl bg-paper p-6 text-lg">We&apos;re closed right now, so there&apos;s no line. See you when we open.</p>;
+    return <p className="bg-paper shadow-paper p-6 text-lg">We&apos;re closed right now, so there&apos;s no line. See you when we open.</p>;
   }
   return (
     <form
       noValidate
-      className="max-w-md space-y-4 rounded-3xl bg-paper p-6"
+      className="max-w-md space-y-4 bg-paper shadow-paper p-6"
       onSubmit={(e) => {
         e.preventDefault();
         startTransition(async () => {
@@ -39,7 +39,7 @@ export function WaitlistForm({ hours, closures, timeZone }: { hours: HoursRow[];
       <Field label="Mobile phone" htmlFor="phone" error={errors.phone}><input {...fieldAria("phone", errors.phone)} {...field("phone")} className={input} type="tel" autoComplete="tel-national" maxLength={30} /></Field>
       <Field label="Email (optional)" htmlFor="email" error={errors.email} hint="We'll also email you when your table is ready."><input {...fieldAria("email", errors.email, true)} {...field("email")} className={input} type="email" autoComplete="email" maxLength={254} /></Field>
       {failure && <p role="alert" className="text-danger">{failure}</p>}
-      <button type="submit" disabled={pending} className="h-14 w-full rounded-full bg-ember text-lg font-medium text-white hover:bg-ember-dark disabled:bg-smoke">{pending ? "Joining…" : "Join the waitlist"}</button>
+      <button type="submit" disabled={pending} className="h-14 w-full bg-char text-lg font-medium text-cream hover:bg-ember disabled:bg-smoke">{pending ? "Joining…" : "Join the waitlist"}</button>
     </form>
   );
 }

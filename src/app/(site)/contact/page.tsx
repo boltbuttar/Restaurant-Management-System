@@ -22,7 +22,7 @@ export default async function ContactPage() {
     <Motion>
       <JsonLd data={restaurantJsonLd(menu)} />
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Contact", path: "/contact" }])} />
-      <div className="mx-auto max-w-6xl px-5 pt-14 pb-24">
+      <div className="mx-auto max-w-[88rem] px-5 sm:px-[5%] pt-14 pb-24">
         <h1 data-split className="font-display text-6xl tracking-tight sm:text-7xl">Contact</h1>
         <OpenStatus hours={menu.hours} closures={menu.closures} timeZone={l.timezone} className="mt-4 block min-h-6 text-smoke" />
         <div className="mt-12 grid items-start gap-14 md:grid-cols-2">

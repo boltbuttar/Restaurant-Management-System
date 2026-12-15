@@ -48,7 +48,7 @@ async function Place({ params }: PageProps<"/waitlist/[token]">) {
         {w.status === "left" && <h1 className="font-display text-5xl tracking-tight sm:text-6xl">You&apos;re off the waitlist.</h1>}
       </div>
       {(w.status === "waiting" || w.status === "notified") && <LeaveWaitlist token={token} />}
-      {w.status === "left" && <Link href="/waitlist" className="mt-8 inline-flex h-12 items-center rounded-full bg-ember px-6 font-medium text-white hover:bg-ember-dark">Join again</Link>}
+      {w.status === "left" && <Link href="/waitlist" className="mt-8 inline-flex h-12 items-center bg-char px-6 font-medium text-cream hover:bg-ember">Join again</Link>}
       {w.status === "waiting" && <p className="mt-10"><Link href="/menu" className="text-ember underline-offset-4 hover:underline">Look at the menu while you wait</Link></p>}
     </div>
   );

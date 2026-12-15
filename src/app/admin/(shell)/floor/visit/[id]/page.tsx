@@ -49,7 +49,7 @@ async function VisitPage({ params }: PageProps<"/admin/floor/visit/[id]">) {
         back={{ href: "/admin/floor", label: "Floor" }}
         actions={seated && <ButtonLink variant="primary" href={`/admin/floor/visit/${id}/order`}>Take order</ButtonLink>}
       />
-      {(r.notes || r.staff_notes) && <p className="mb-6 rounded-xl border border-line bg-paper px-5 py-3 text-sm">{[r.notes && `“${r.notes}”`, r.staff_notes].filter(Boolean).join(" · ")}</p>}
+      {(r.notes || r.staff_notes) && <p className="mb-6 bg-paper shadow-paper px-5 py-3 text-sm">{[r.notes && `“${r.notes}”`, r.staff_notes].filter(Boolean).join(" · ")}</p>}
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <Card title="Orders">
           {orders.length ? <VisitOrderList orders={orders} role={staff.role} timeZone={tz} /> : <p className="text-sm text-smoke">Nothing ordered yet.{seated && " Guests can order with the code on their table, or you can take the order."}</p>}

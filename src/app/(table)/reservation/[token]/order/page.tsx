@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Pre-order for your reservation" };
 
 export default function PreorderPage(props: PageProps<"/reservation/[token]/order">) {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-6xl px-5 py-24"><div className="h-80 animate-pulse rounded-3xl bg-ash/50" /></div>}>
+    <Suspense fallback={<div className="mx-auto max-w-[88rem] px-5 sm:px-[5%] py-24"><div className="h-80 animate-pulse rounded-3xl bg-ash/50" /></div>}>
       <Preorder {...props} />
     </Suspense>
   );
@@ -39,7 +39,7 @@ async function Preorder({ params }: PageProps<"/reservation/[token]/order">) {
       sentMessage="added to your reservation."
       doneHref={back}
     >
-      <div className="mx-auto max-w-6xl px-5 pt-10 pb-8">
+      <div className="mx-auto max-w-[88rem] px-5 sm:px-[5%] pt-10 pb-8">
         <Link href={back} className="text-smoke hover:text-char">← Your reservation</Link>
         <h1 className="mt-3 font-display text-5xl tracking-tight sm:text-6xl">Order ahead</h1>
         <p className="mt-3 max-w-xl text-lg text-char/80">

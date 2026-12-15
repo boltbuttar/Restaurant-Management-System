@@ -19,7 +19,7 @@ export function Preorders({ token, orders }: { token: string; orders: VisitOrder
       {live.length === 0 ? (
         <p className="mt-2 text-char/80">Know what you want? Add it now and we&apos;ll start cooking when you sit down. You pay at the restaurant.</p>
       ) : (
-        <ul className="mt-4 divide-y divide-ash rounded-3xl bg-paper px-6">
+        <ul className="mt-4 divide-y divide-ash bg-paper shadow-paper px-6">
           {live.map((o) => (
             <li key={o.order_number} className="flex flex-wrap items-start justify-between gap-4 py-4">
               <div>
@@ -39,7 +39,7 @@ export function Preorders({ token, orders }: { token: string; orders: VisitOrder
         </ul>
       )}
       {error && <p role="alert" className="mt-3 text-danger">{error}</p>}
-      <Link href={`/reservation/${token}/order`} className="mt-5 inline-flex h-12 items-center rounded-full border border-char px-6 font-medium hover:bg-char hover:text-bone">
+      <Link href={`/reservation/${token}/order`} className="mt-5 inline-flex h-12 items-center border border-char px-6 font-medium hover:bg-char hover:text-cream">
         {live.length ? "Add more food" : "Choose food"}
       </Link>
     </section>

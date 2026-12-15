@@ -55,7 +55,7 @@ export function OrderActions({ order: o, role, compact = false }: { order: Order
       {!compact && canCancel(o, role) && (
         <>
           <Button disabled={busy} onClick={() => dialog.current?.showModal()}>Cancel order</Button>
-          <dialog ref={dialog} aria-labelledby="cancel-title" className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-line bg-paper p-0 text-char shadow-xl backdrop:bg-char/40">
+          <dialog ref={dialog} aria-labelledby="cancel-title" className="m-auto w-[min(28rem,calc(100vw-2rem))] bg-paper shadow-paper p-0 text-char shadow-xl backdrop:bg-char/40">
             <form className="space-y-4 p-6" onSubmit={async (e) => { e.preventDefault(); dialog.current?.close(); await cancel.run(o.id, reason); router.refresh(); }}>
               <h2 id="cancel-title" className="text-lg font-semibold">Cancel order #{o.order_number}?</h2>
               <p className="text-sm text-smoke">

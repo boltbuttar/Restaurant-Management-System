@@ -183,7 +183,7 @@ export async function sendOrderConfirmation(orderId: string, token?: string) {
 
   const rows = items.map((i) => {
     const mods = i.modifiers.map((m) => m.name).join(", ");
-    return `<tr><td style="padding:6px 0">${i.quantity}× ${escapeHtml(i.name)}${mods ? `<br><span style="color:#6b625a;font-size:13px">${escapeHtml(mods)}</span>` : ""}${i.notes ? `<br><span style="color:#6b625a;font-size:13px">“${escapeHtml(i.notes)}”</span>` : ""}</td><td style="padding:6px 0;text-align:right;vertical-align:top">${formatCents(i.line_total_cents)}</td></tr>`;
+    return `<tr><td style="padding:6px 0">${i.quantity}× ${escapeHtml(i.name)}${mods ? `<br><span style="color:#554e41;font-size:13px">${escapeHtml(mods)}</span>` : ""}${i.notes ? `<br><span style="color:#554e41;font-size:13px">“${escapeHtml(i.notes)}”</span>` : ""}</td><td style="padding:6px 0;text-align:right;vertical-align:top">${formatCents(i.line_total_cents)}</td></tr>`;
   });
   const money = (label: string, cents: number, bold = false) =>
     cents || bold ? `<tr><td style="padding:2px 0${bold ? ";font-weight:600" : ""}">${label}</td><td style="text-align:right${bold ? ";font-weight:600" : ""}">${formatCents(cents)}</td></tr>` : "";
@@ -195,8 +195,8 @@ export async function sendOrderConfirmation(orderId: string, token?: string) {
     values: { first_name: o.customer_name.split(" ")[0], order_number: String(o.order_number), pickup_time: when },
     button: token ? { label: "Track your order", url: `${publicEnv().NEXT_PUBLIC_SITE_URL}/order/track/${token}` } : undefined,
     details: {
-      html: `<table style="width:100%;border-collapse:collapse;margin-top:20px;border-top:1px solid #e3ddd3">${rows.join("")}</table>
-<table style="width:100%;border-collapse:collapse;margin-top:12px;border-top:1px solid #e3ddd3">
+      html: `<table style="width:100%;border-collapse:collapse;margin-top:20px;border-top:1px solid #bfb19d">${rows.join("")}</table>
+<table style="width:100%;border-collapse:collapse;margin-top:12px;border-top:1px solid #bfb19d">
 ${money("Subtotal", o.subtotal_cents)}${money("Service charge", o.service_charge_cents)}${money("Tax", o.tax_cents)}${money("Tip", o.tip_cents)}${money(paid ? "Paid" : "Pay at the counter", o.total_cents, true)}
 </table>`,
       text: [

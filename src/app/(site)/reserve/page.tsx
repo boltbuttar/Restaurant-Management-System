@@ -32,7 +32,7 @@ export default async function ReservePage() {
     <Motion>
       <JsonLd data={restaurantJsonLd(menu)} />
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Reserve a table", path: "/reserve" }])} />
-      <div className="mx-auto max-w-6xl px-5 pt-14 pb-24">
+      <div className="mx-auto max-w-[88rem] px-5 sm:px-[5%] pt-14 pb-24">
         <h1 data-split className="font-display text-6xl tracking-tight sm:text-7xl">Reserve a table</h1>
         <p data-rise className="mt-4 mb-12 max-w-xl text-lg text-char/80">
           {a.street}, {a.cityLine}. Walk-ins are always welcome, too{l.onlineWaitlist && <>: if we&apos;re full, <Link href="/waitlist" className="text-ember underline underline-offset-4">join the waitlist</Link></>}.

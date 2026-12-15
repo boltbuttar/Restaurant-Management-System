@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Order at your table" };
 /** Where the QR code on a table leads. Ordering opens once staff have seated a party there. */
 export default function TablePage(props: PageProps<"/t/[token]">) {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-6xl px-5 py-24"><div className="h-80 animate-pulse rounded-3xl bg-ash/50" /></div>}>
+    <Suspense fallback={<div className="mx-auto max-w-[88rem] px-5 sm:px-[5%] py-24"><div className="h-80 animate-pulse rounded-3xl bg-ash/50" /></div>}>
       <Table {...props} />
     </Suspense>
   );
@@ -42,7 +42,7 @@ async function Table({ params, searchParams }: PageProps<"/t/[token]">) {
         submitLabel="Send to the kitchen"
         sentMessage="on its way to the kitchen. We'll bring it to your table."
       >
-        <div className="mx-auto max-w-6xl space-y-8 px-5 pt-10 pb-8">
+        <div className="mx-auto max-w-[88rem] space-y-8 px-5 sm:px-[5%] pt-10 pb-8">
           <div>
             <h1 className="font-display text-5xl tracking-tight sm:text-6xl">{canOrder ? "What can we bring you?" : "Welcome."}</h1>
             <p className="mt-3 max-w-xl text-lg text-char/80">

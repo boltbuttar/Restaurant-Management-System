@@ -155,7 +155,7 @@ export async function sendTestEmail(kind: string, input: TemplateInput): Promise
   void restaurant;
   const r = await sendNotification({
     locationId: staff.locationId, kind, to: staff.email, values, draft: p.data,
-    details: { html: `<p style="font-size:14px;color:#6b635a">Test of “${NOTIFICATIONS[kind].label}”. Real emails show the details and links here.</p>`, text: "This is a test." },
+    details: { html: `<p style="font-size:14px;color:#554e41">Test of “${NOTIFICATIONS[kind].label}”. Real emails show the details and links here.</p>`, text: "This is a test." },
   });
   return r.status === "sent" ? ok(undefined, `Test sent to ${staff.email}`) : fail(`The test wasn't sent: ${r.error ?? "unknown error"}`);
 }

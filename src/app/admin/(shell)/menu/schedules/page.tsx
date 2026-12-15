@@ -25,7 +25,7 @@ async function SchedulesPage() {
       {schedules.length === 0 ? (
         <EmptyState title="No schedules yet">Create a happy hour, a lunch special or a late-night menu.</EmptyState>
       ) : (
-        <ul className="divide-y divide-line rounded-xl border border-line bg-paper">
+        <ul className="divide-y divide-line bg-paper shadow-paper">
           {schedules.map((s) => (
             <li key={s.id}>
               <Link href={`/admin/menu/schedules/${s.id}`} className="block px-4 py-3 hover:bg-mist/60">

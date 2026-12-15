@@ -24,7 +24,7 @@ export function CardPayment({ stripeKey, ...props }: Props & { stripeKey: string
         clientSecret: props.clientSecret,
         appearance: {
           theme: "stripe",
-          variables: { colorPrimary: "#B8431E", colorBackground: "#ffffff", colorText: "#1A1714", borderRadius: "12px", fontFamily: "system-ui, sans-serif" },
+          variables: { colorPrimary: "#8F3D22", colorBackground: "#fffdf8", colorText: "#2E2C1F", borderRadius: "0px", fontFamily: "system-ui, sans-serif" },
         },
       }}
     >
@@ -57,7 +57,7 @@ function PayForm({ totalCents, returnPath, onPaid }: Props) {
     <form onSubmit={pay} className="mt-6 space-y-6">
       <PaymentElement options={{ layout: "tabs" }} />
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      <button type="submit" disabled={!stripe || busy} className="flex h-14 w-full items-center justify-center rounded-full bg-ember text-lg font-medium text-white hover:bg-ember-dark disabled:bg-smoke">
+      <button type="submit" disabled={!stripe || busy} className="flex h-14 w-full items-center justify-center bg-char text-lg font-medium text-cream hover:bg-ember disabled:bg-smoke">
         {busy ? "Processing…" : `Pay ${formatCents(totalCents)}`}
       </button>
     </form>

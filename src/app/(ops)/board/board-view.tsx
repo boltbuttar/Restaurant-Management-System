@@ -31,7 +31,7 @@ export function BoardView({ initial, locationId, name, staff }: { initial: Picku
   const live = useLive(`board:${locationId}`, { private: false, onChange: refetch });
 
   return (
-    <div ref={root} className="flex min-h-dvh flex-col bg-char text-bone">
+    <div ref={root} className="flex min-h-dvh flex-col bg-char text-cream">
       <header className="flex items-center justify-between px-8 py-5">
         <h1 className="font-display text-4xl">{name}</h1>
         <div className="flex items-center gap-6">
@@ -50,11 +50,11 @@ export function BoardView({ initial, locationId, name, staff }: { initial: Picku
 
 function Column({ title, numbers, ready = false }: { title: string; numbers: number[]; ready?: boolean }) {
   return (
-    <section aria-label={title} className={ready ? "bg-ember px-6 py-6 text-white sm:px-10" : "border-t border-bone/15 px-6 py-6 sm:px-10"}>
+    <section aria-label={title} className={ready ? "bg-ember px-6 py-6 text-white sm:px-10" : "border-t border-cream/15 px-6 py-6 sm:px-10"}>
       <h2 className="text-3xl font-semibold sm:text-5xl">{title}</h2>
       <ul className="mt-8 flex flex-wrap gap-x-10 gap-y-6">
         {numbers.map((n) => (
-          <li key={n} data-flip-id={n} className={`tabular leading-none font-bold ${ready ? "text-7xl sm:text-9xl" : "text-6xl text-bone/85 sm:text-8xl"}`}>
+          <li key={n} data-flip-id={n} className={`tabular leading-none font-bold ${ready ? "text-7xl sm:text-9xl" : "text-6xl text-cream/85 sm:text-8xl"}`}>
             <span className="inline-block">{n}</span>
           </li>
         ))}

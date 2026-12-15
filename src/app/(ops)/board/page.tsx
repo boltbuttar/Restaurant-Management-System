@@ -25,7 +25,7 @@ export default function BoardPage() {
 async function Board() {
   await connection(); // always current
   const menu = await getPublicMenu();
-  if (!menu) return <p className="flex min-h-dvh items-center justify-center bg-char text-bone">The board isn&apos;t connected to its database yet.</p>;
+  if (!menu) return <p className="flex min-h-dvh items-center justify-center bg-char text-cream">The board isn&apos;t connected to its database yet.</p>;
   const [{ data, error }, staff] = await Promise.all([
     createPublicClient().rpc("get_pickup_board", { p_location: menu.location.id }),
     // Only to offer signed-in staff a way back; the board itself needs no sign-in.

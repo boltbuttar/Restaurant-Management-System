@@ -92,7 +92,7 @@ export function CheckoutForm({
     return (
       <div className="py-20 text-center">
         <p className="text-lg text-smoke">Your bag is empty.</p>
-        <Link href="/menu" className="mt-6 inline-flex h-12 items-center rounded-full bg-ember px-8 font-medium text-white hover:bg-ember-dark">Browse the menu</Link>
+        <Link href="/menu" className="mt-6 inline-flex h-12 items-center bg-char px-8 font-medium text-cream hover:bg-ember">Browse the menu</Link>
       </div>
     );
   }
@@ -137,7 +137,7 @@ export function CheckoutForm({
   if (payment?.clientSecret && stripeKey) {
     return (
       <div className="mx-auto max-w-lg">
-        <h2 className="font-display text-3xl">Pay {formatCents(payment.totalCents)}</h2>
+        <h2 className="font-display text-3xl">Pay <span className="font-sans">{formatCents(payment.totalCents)}</span></h2>
         <p className="mt-2 text-smoke">Order #{payment.orderNumber} is reserved. It goes to the kitchen as soon as payment succeeds.</p>
         <CardPayment
           stripeKey={stripeKey}
@@ -232,7 +232,7 @@ export function CheckoutForm({
         </Section>
       </div>
 
-      <aside aria-labelledby="summary" className="h-fit rounded-3xl bg-paper p-6 lg:sticky lg:top-24">
+      <aside aria-labelledby="summary" className="h-fit bg-paper shadow-paper p-6 lg:sticky lg:top-24">
         <h2 id="summary" className="font-display text-2xl">Order summary</h2>
         <ul className="mt-2 divide-y divide-ash">
           {lines.map((l, i) => (
@@ -262,7 +262,7 @@ export function CheckoutForm({
         <button
           type="submit"
           disabled={pending || !totals || noTimes || lineErrors.length > 0}
-          className="mt-6 flex h-14 w-full items-center justify-center rounded-full bg-ember text-lg font-medium text-white hover:bg-ember-dark disabled:bg-smoke"
+          className="mt-6 flex h-14 w-full items-center justify-center bg-char text-lg font-medium text-cream hover:bg-ember disabled:bg-smoke"
         >
           {pending ? "Placing order…" : paymentMethod === "card" ? "Continue to payment" : "Place order"}
         </button>

@@ -33,7 +33,7 @@ async function CustomersPage({ searchParams }: PageProps<"/admin/customers">) {
       {customers.length === 0 ? (
         <EmptyState title={q ? "Nobody matches" : "No customers yet"}>{q ? "Try part of a name, an email address or at least four digits of a phone number." : "They appear after the first online order or reservation."}</EmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-line bg-paper" tabIndex={0} role="region" aria-label="Customer list">
+        <div className="overflow-x-auto bg-paper shadow-paper" tabIndex={0} role="region" aria-label="Customer list">
           <table className="w-full min-w-2xl text-sm">
             <thead className="border-b border-line text-left text-xs text-smoke">
               <tr>

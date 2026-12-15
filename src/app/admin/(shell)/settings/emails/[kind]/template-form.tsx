@@ -68,7 +68,7 @@ export function TemplateForm({ kind, restaurant, isCustom, initial }: { kind: No
             </div>
           </div>
         </Card>
-        <section aria-label="Preview" className="overflow-hidden rounded-xl border border-line bg-paper">
+        <section aria-label="Preview" className="overflow-hidden bg-paper shadow-paper">
           <p className="border-b border-line px-5 py-3 text-sm"><span className="text-smoke">Subject:</span> {preview("subject")}</p>
           <div className="bg-bone px-6 py-8">
             <p className="text-xs tracking-[0.12em] text-ember uppercase">{restaurant}</p>

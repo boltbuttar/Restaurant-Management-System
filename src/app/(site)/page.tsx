@@ -5,11 +5,12 @@ import { JsonLd } from "@/components/site/json-ld";
 import { MenuImage } from "@/components/site/menu-image";
 import { Motion } from "@/components/site/motion";
 import { OpenStatus } from "@/components/site/open-status";
+import { Plate, Plates, Wall } from "@/components/site/wall";
 import { formatCents } from "@/domain/money";
 import { describeWindow } from "@/domain/schedule";
 import { directionsUrl, formatAddress, formatUsPhone } from "@/lib/format";
 import { getTestimonials } from "@/server/public-content";
-import { getPublicMenu } from "@/server/public-menu";
+import { getPublicMenu, type PublicItem } from "@/server/public-menu";
 import { pageMetadata, restaurantJsonLd } from "@/server/seo";
 
 export const generateMetadata = () =>
@@ -23,8 +24,10 @@ export default async function HomePage() {
   const [menu, testimonials] = await Promise.all([getPublicMenu(), getTestimonials()]);
   if (!menu) return <NotConfigured />;
   const { location: l } = menu;
-  const featured = menu.categories.map((c) => c.items.find((i) => i.isAvailable)).filter((i) => i !== undefined).slice(0, 3);
-  const specials = menu.categories.flatMap((c) => c.items).filter((i) => i.specials.length > 0);
+  const items = menu.categories.flatMap((c) => c.items);
+  const featured = menu.categories.map((c) => c.items.find((i) => i.isAvailable)).filter((i) => i !== undefined).slice(0, 5);
+  const specials = items.filter((i) => i.specials.length > 0);
+  const plates = pickPlates(items);
   const addr = formatAddress(l);
   const mapsUrl = directionsUrl(l);
 
@@ -32,69 +35,70 @@ export default async function HomePage() {
     <Motion>
       <JsonLd data={restaurantJsonLd(menu)} />
 
-      {/* Hero: text is visible in the server HTML; GSAP only animates it in. */}
-      <section className="relative overflow-hidden">
-        {/* Decorative. Solid ember only where it can't sit behind text (contrast); a soft tint elsewhere. */}
-        <div aria-hidden data-parallax className="pointer-events-none absolute -top-40 -right-48 size-[34rem] rounded-full bg-ember/12 xl:top-16 xl:-right-24 xl:size-[30rem] xl:bg-ember" />
-        <div className="relative mx-auto max-w-6xl px-5 pt-20 pb-24 sm:pt-28 sm:pb-32">
-          <p data-rise className="text-sm tracking-[0.2em] text-smoke uppercase">{l.city}, {l.region === "TX" ? "Texas" : l.region}</p>
-          <h1 data-split className="mt-5 max-w-4xl font-display xl:max-w-3xl text-6xl leading-[0.95] tracking-tight sm:text-8xl">
-            {l.website.headline}
-          </h1>
-          {l.website.intro && <p data-rise className="mt-8 max-w-xl text-lg text-char/80">{l.website.intro}</p>}
-          <div data-rise className="mt-10 flex flex-wrap items-center gap-4">
-            {l.ordering.enabled && (
-              <Link href="/menu" className="inline-flex h-14 items-center gap-2 rounded-full bg-ember px-8 text-lg font-medium text-white hover:bg-ember-dark">
-                Order pickup <ArrowRight className="size-5" aria-hidden />
-              </Link>
-            )}
-            <Link href={l.reservations.enabled ? "/reserve" : "/menu"} className="inline-flex h-14 items-center rounded-full border border-char px-8 text-lg font-medium hover:bg-char hover:text-bone">
-              {l.reservations.enabled ? "Reserve a table" : "See the menu"}
-            </Link>
-          </div>
-          <OpenStatus hours={menu.hours} closures={menu.closures} timeZone={l.timezone} className="mt-8 block text-sm text-smoke" />
+      {/* Text is visible in the server HTML; GSAP only animates it in. */}
+      <Wall timeZone={l.timezone} plates={plates.length > 0 && (
+        <Plates>
+          {plates.map((i, n) => (
+            <Plate key={i.id} place={(["main", "above", "below"] as const)[n]}>
+              <MenuImage path={i.imagePath} alt={i.imageAlt} name={i.name} priority={n === 0} sizes={n === 0 ? "(min-width: 900px) 36vw, 72vw" : "(min-width: 900px) 18vw, 36vw"} className="size-full" />
+            </Plate>
+          ))}
+        </Plates>
+      )}>
+        <h1 data-split className="font-display text-[clamp(2.9rem,6.2vw,5.9rem)] leading-[1.06] tracking-tight">{l.website.headline}</h1>
+        {l.website.intro && <p data-rise className="mt-7 max-w-[34ch] text-xl">{l.website.intro}</p>}
+        <div data-rise className="mt-8 flex flex-wrap items-center gap-3">
+          {l.ordering.enabled && (
+            <Link href="/menu" className="inline-flex h-14 items-center bg-char px-8 text-lg font-medium text-cream hover:bg-ember">Order pickup</Link>
+          )}
+          <Link href={l.reservations.enabled ? "/reserve" : "/menu"} className="inline-flex h-14 items-center border border-current px-8 text-lg font-medium hover:bg-char hover:text-cream">
+            {l.reservations.enabled ? "Reserve a table" : "See the menu"}
+          </Link>
         </div>
-      </section>
+        <OpenStatus hours={menu.hours} closures={menu.closures} timeZone={l.timezone} className="mt-6 block" />
+      </Wall>
 
       {featured.length > 0 && (
-        <section aria-labelledby="favorites" className="mx-auto max-w-6xl px-5 py-20">
-          <div className="flex items-end justify-between gap-4">
-            <h2 id="favorites" data-reveal className="font-display text-5xl tracking-tight">House favorites</h2>
-            <Link href="/menu" className="hidden text-ember underline-offset-4 hover:underline sm:inline">Full menu</Link>
+        <section aria-labelledby="favorites" className="mx-auto flex max-w-[88rem] flex-wrap items-center gap-x-[6%] gap-y-14 px-5 py-24 sm:px-[5%]">
+          <div data-reveal className="min-w-0 flex-[1_1_20rem]">
+            <h2 id="favorites" className="font-display text-5xl leading-[1.08] tracking-tight sm:text-6xl">A taste of the menu</h2>
+            <p className="mt-5 max-w-[36ch] text-lg">{items.length} dishes, with prices, allergens and dietary info for every one.</p>
+            <Link href="/menu" className="mt-7 inline-flex h-14 items-center border border-char px-8 text-lg font-medium hover:bg-char hover:text-cream">See the full menu</Link>
           </div>
-          <ul className="mt-10 grid gap-8 sm:grid-cols-3">
-            {featured.map((i) => (
-              <li key={i.id} data-reveal>
-                <Link href={`/menu/${i.slug}`} className="group block">
-                  <div className="overflow-hidden rounded-2xl">
-                    <MenuImage path={i.imagePath} alt={i.imageAlt} name={i.name} sizes="(min-width: 640px) 33vw, 100vw" className="aspect-[4/5] w-full transition-transform duration-500 group-hover:scale-[1.04]" />
-                  </div>
-                  <div className="mt-4 flex justify-between gap-4">
-                    <h3 className="text-lg font-medium group-hover:text-ember">{i.name}</h3>
-                    <span className="tabular">{formatCents(i.priceCents)}</span>
-                  </div>
-                  <p className="mt-1 text-sm text-smoke">{i.categoryName}</p>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <div data-reveal className="max-w-[38rem] min-w-0 flex-[1_1_24rem]">
+            <div className="-rotate-[1.6deg] bg-paper p-7 shadow-[34px_44px_60px_rgb(74_52_32/0.34),0_2px_5px_rgb(74_52_32/0.2)] sm:p-14">
+              <p className="border-b border-ash pb-5 text-center font-display text-3xl">{l.name}</p>
+              <ul className="mt-3">
+                {featured.map((i) => (
+                  <li key={i.id}>
+                    <Link href={`/menu/${i.slug}`} className="group block py-3.5">
+                      <span className="flex justify-between gap-5">
+                        <h3 className="font-display text-2xl group-hover:text-ember">{i.name}</h3>
+                        <span className="tabular pt-1">{formatCents(i.priceCents)}</span>
+                      </span>
+                      {i.description && <span className="line-clamp-2 text-smoke">{i.description}</span>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </section>
       )}
 
       {specials.length > 0 && (
-        <section aria-labelledby="specials" className="bg-char text-bone">
-          <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 md:grid-cols-[1fr_1.2fr]">
+        <section aria-labelledby="specials" className="bg-char text-cream">
+          <div className="mx-auto grid max-w-[88rem] gap-10 px-5 py-24 sm:px-[5%] md:grid-cols-[1fr_1.2fr]">
             <div data-reveal>
-              <p className="text-sm tracking-[0.2em] text-ember-light uppercase">{specials[0].specials[0].name}</p>
-              <h2 id="specials" className="mt-3 font-display text-5xl tracking-tight">Happy hour prices.</h2>
-              <p className="mt-4 text-bone/70">{describeWindow(specials[0].specials[0].window)}. Prices apply automatically when you order.</p>
+              <h2 id="specials" className="font-display text-5xl leading-[1.08] tracking-tight sm:text-6xl">{specials[0].specials[0].name}</h2>
+              <p className="mt-4 text-cream/70">{describeWindow(specials[0].specials[0].window)}. Prices apply automatically when you order.</p>
             </div>
-            <ul className="divide-y divide-bone/15">
+            <ul className="divide-y divide-cream/15">
               {specials.map((i) => (
                 <li key={i.id} data-reveal className="flex items-baseline justify-between gap-4 py-4">
                   <Link href={`/menu/${i.slug}`} className="text-lg hover:text-ember-light">{i.name}</Link>
                   <span className="tabular">
-                    <s className="mr-3 text-bone/65">{formatCents(i.priceCents)}</s>
+                    <s className="mr-3 text-cream/65">{formatCents(i.priceCents)}</s>
                     {formatCents(i.specials[0].priceCents)}
                   </span>
                 </li>
@@ -105,8 +109,8 @@ export default async function HomePage() {
       )}
 
       {testimonials.length > 0 && (
-        <section aria-labelledby="guests" className="mx-auto max-w-6xl px-5 pt-20">
-          <h2 id="guests" data-reveal className="font-display text-5xl tracking-tight">What guests say</h2>
+        <section aria-labelledby="guests" className="mx-auto max-w-[88rem] px-5 py-24 sm:px-[5%]">
+          <h2 id="guests" data-reveal className="font-display text-5xl leading-[1.08] tracking-tight sm:text-6xl">What guests say</h2>
           <ul className="mt-10 grid gap-x-10 gap-y-12 md:grid-cols-2">
             {testimonials.map((t) => (
               <li key={t.id} data-reveal>
@@ -121,9 +125,21 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section id="visit" aria-labelledby="visit-h" className="mx-auto grid max-w-6xl scroll-mt-20 gap-12 px-5 py-20 md:grid-cols-2">
+      {l.reservations.enabled && (
+        <section aria-labelledby="room" className="relative flex min-h-[40rem] items-end overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element -- already the right size */}
+          <img src="/rooms/main-room.webp" alt="The dining room, set for the evening" width={1024} height={640} loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover sepia-[0.25] saturate-[0.85]" />
+          <div aria-hidden className="absolute inset-0 bg-linear-to-t from-[rgb(34_22_14/0.9)] via-[rgb(34_22_14/0.45)] to-transparent" />
+          <div className="relative mx-auto flex w-full max-w-[88rem] flex-wrap items-end justify-between gap-6 px-5 py-14 text-cream sm:px-[5%]">
+            <h2 id="room" className="max-w-[14ch] font-display text-5xl leading-[1.08] tracking-tight sm:text-6xl">Find the corner that feels like yours</h2>
+            <Link href="/reserve" className="inline-flex h-14 items-center bg-cream px-8 text-lg font-medium text-char hover:bg-bone">Choose your table</Link>
+          </div>
+        </section>
+      )}
+
+      <section id="visit" aria-labelledby="visit-h" className="mx-auto grid max-w-[88rem] scroll-mt-20 gap-12 px-5 py-24 sm:px-[5%] md:grid-cols-2">
         <div data-reveal>
-          <h2 id="visit-h" className="font-display text-5xl tracking-tight">Come by.</h2>
+          <h2 id="visit-h" className="font-display text-5xl leading-[1.08] tracking-tight sm:text-6xl">Come by.</h2>
           <address className="mt-6 text-lg not-italic">
             {addr.street}<br />{addr.cityLine}
             {l.phone && <><br /><a href={`tel:${l.phone}`} className="text-ember underline-offset-4 hover:underline">{formatUsPhone(l.phone)}</a></>}
@@ -133,12 +149,23 @@ export default async function HomePage() {
           </a>
         </div>
         <div data-reveal>
-          <h3 className="text-sm tracking-[0.18em] text-smoke uppercase">Hours</h3>
+          <h3 className="font-display text-3xl">Hours</h3>
           <div className="mt-4"><HoursList hours={menu.hours} /></div>
         </div>
       </section>
     </Motion>
   );
+}
+
+/**
+ * The dishes on the hero's plates. These three photos crop well into a circle;
+ * when one is off the menu or has no photo, another dish with a photo steps in.
+ */
+const PLATES = ["pappardelle-ragu", "espresso", "caprese"];
+function pickPlates(items: PublicItem[]) {
+  const withPhoto = items.filter((i) => i.imagePath && i.isAvailable);
+  const wanted = PLATES.map((slug) => withPhoto.find((i) => i.slug === slug)).filter((i) => i !== undefined);
+  return [...wanted, ...withPhoto.filter((i) => !wanted.includes(i))].slice(0, 3);
 }
 
 function NotConfigured() {

@@ -14,7 +14,7 @@ export const tableBox = (t: Box) => ({
 /** The floor: 24 x 16 cells, scrolls sideways on small screens. */
 export function FloorGrid({ children, ref, lines = false }: { children: ReactNode; ref?: Ref<HTMLDivElement>; lines?: boolean }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-paper p-2">
+    <div className="overflow-x-auto bg-paper shadow-paper p-2">
       <div
         ref={ref}
         className="relative min-w-xl"

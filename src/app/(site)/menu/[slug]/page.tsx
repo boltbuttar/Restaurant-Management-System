@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: PageProps<"/menu/[slug]">): P
  */
 export default function ItemPage({ params }: PageProps<"/menu/[slug]">) {
   return (
-    <Suspense fallback={<div className="mx-auto h-[70vh] max-w-6xl animate-pulse px-5 py-12"><div className="h-full rounded-3xl bg-ash/50" /></div>}>
+    <Suspense fallback={<div className="mx-auto h-[70vh] max-w-[88rem] animate-pulse px-5 sm:px-[5%] py-12"><div className="h-full rounded-3xl bg-ash/50" /></div>}>
       <Item params={params} />
     </Suspense>
   );
@@ -47,11 +47,11 @@ async function Item({ params }: { params: PageProps<"/menu/[slug]">["params"] })
   if (!found) notFound();
   const { menu, item } = found;
   return (
-    <article className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-2 md:py-16">
+    <article className="mx-auto grid max-w-[88rem] items-center gap-14 px-5 sm:px-[5%] py-12 md:grid-cols-2 md:py-16">
       <JsonLd data={itemJsonLd(item)} />
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Menu", path: "/menu" }, { name: item.categoryName, path: `/menu/category/${item.categorySlug}` }, { name: item.name, path: `/menu/${item.slug}` }])} />
-      <div className="overflow-hidden rounded-3xl">
-        <MenuImage path={item.imagePath} alt={item.imageAlt} name={item.name} sizes="(min-width: 768px) 50vw, 100vw" priority className="aspect-square w-full" />
+      <div className="plate aspect-square w-full max-w-[38rem] self-start justify-self-center bg-paper">
+        <MenuImage path={item.imagePath} alt={item.imageAlt} name={item.name} sizes="(min-width: 768px) 50vw, 100vw" priority className="size-full" />
       </div>
       <div className="md:pt-6">
         <nav aria-label="Breadcrumb" className="text-sm text-smoke">

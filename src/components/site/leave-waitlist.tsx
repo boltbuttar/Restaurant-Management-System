@@ -13,7 +13,7 @@ export function LeaveWaitlist({ token }: { token: string }) {
     <div className="mt-8">
       <p>Give up your place in line?</p>
       <div className="mt-3 flex flex-wrap gap-3">
-        <button type="button" disabled={pending} className="h-12 rounded-full bg-danger px-6 font-medium text-white disabled:opacity-60"
+        <button type="button" disabled={pending} className="h-12 bg-danger px-6 font-medium text-white disabled:opacity-60"
           onClick={() => startTransition(async () => {
             const r = await leaveWaitlist(token).catch(() => null);
             if (r?.ok) return router.refresh();
@@ -21,7 +21,7 @@ export function LeaveWaitlist({ token }: { token: string }) {
           })}>
           Yes, leave
         </button>
-        <button type="button" autoFocus onClick={() => setAsking(false)} className="h-12 rounded-full border border-char px-6 font-medium">Keep my place</button>
+        <button type="button" autoFocus onClick={() => setAsking(false)} className="h-12 border border-char px-6 font-medium">Keep my place</button>
       </div>
       {error && <p role="alert" className="mt-3 text-danger">{error}</p>}
     </div>

@@ -54,7 +54,7 @@ async function OrdersPage({ searchParams }: PageProps<"/admin/orders">) {
           {q ? "Try another number or name, or look under All." : "New orders show up here right away."}
         </EmptyState>
       ) : (
-        <ul className="divide-y divide-line rounded-xl border border-line bg-paper">
+        <ul className="divide-y divide-line bg-paper shadow-paper">
           {orders.map((o) => (
             <li key={o.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
               <Link href={`/admin/orders/${o.id}`} className="min-w-44 flex-1 hover:text-ember">

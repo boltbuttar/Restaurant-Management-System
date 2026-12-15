@@ -21,7 +21,7 @@ export function BagButton() {
           dialog.current?.showModal();
           setOpen(true);
         }}
-        className="relative inline-flex h-11 items-center gap-2 rounded-full bg-char px-4 text-sm font-medium text-bone transition-colors hover:bg-ember"
+        className="relative inline-flex h-11 items-center gap-2 bg-char px-4 text-sm font-medium text-cream transition-colors hover:bg-ember"
         aria-label={`Bag, ${count} item${count === 1 ? "" : "s"}`}
       >
         <ShoppingBag className="size-4" aria-hidden />
@@ -46,14 +46,14 @@ function BagContents({ lines, onClose }: { lines: BagLine[]; onClose: () => void
     <>
       <div className="flex items-center justify-between border-b border-ash px-6 py-5">
         <h2 id="bag-title" className="font-display text-3xl">Your bag</h2>
-        <button type="button" onClick={onClose} className="rounded-full p-2 hover:bg-ash/60" aria-label="Close bag">
+        <button type="button" onClick={onClose} className="p-2 hover:bg-ash/60" aria-label="Close bag">
           <X className="size-5" aria-hidden />
         </button>
       </div>
       {lines.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
           <p className="text-smoke">Your bag is empty.</p>
-          <Link href="/menu" onClick={onClose} className="rounded-full bg-ember px-6 py-3 font-medium text-white hover:bg-ember-dark">
+          <Link href="/menu" onClick={onClose} className="bg-char px-6 py-3 font-medium text-cream hover:bg-ember">
             Browse the menu
           </Link>
         </div>
@@ -73,7 +73,7 @@ function BagContents({ lines, onClose }: { lines: BagLine[]; onClose: () => void
             <Link
               href="/checkout"
               onClick={onClose}
-              className="mt-4 flex h-12 items-center justify-center rounded-full bg-ember font-medium text-white hover:bg-ember-dark"
+              className="mt-4 flex h-12 items-center justify-center bg-char font-medium text-cream hover:bg-ember"
             >
               Checkout
             </Link>
@@ -97,7 +97,7 @@ export function BagRow({ line, compact = false, lineTotalCents }: { line: BagLin
           <div className="mt-2 flex items-center gap-1">
             <button
               type="button"
-              className="rounded-full border border-ash p-1.5 hover:border-char"
+              className="border border-ash p-1.5 hover:border-char"
               onClick={() => bag.setQuantity(line.key, line.quantity - 1)}
               aria-label={line.quantity === 1 ? `Remove ${line.name}` : `One fewer ${line.name}`}
             >
@@ -106,7 +106,7 @@ export function BagRow({ line, compact = false, lineTotalCents }: { line: BagLin
             <span className="tabular w-8 text-center" aria-live="polite">{line.quantity}</span>
             <button
               type="button"
-              className="rounded-full border border-ash p-1.5 hover:border-char"
+              className="border border-ash p-1.5 hover:border-char"
               onClick={() => bag.setQuantity(line.key, line.quantity + 1)}
               aria-label={`One more ${line.name}`}
             >

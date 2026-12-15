@@ -3,27 +3,27 @@ import { BagButton } from "./bag";
 
 export function SiteHeader({ name, canReserve }: { name: string; canReserve: boolean }) {
   return (
-    <header className="site-header sticky top-0 z-40 border-b border-char/10 bg-bone/90 backdrop-blur supports-[backdrop-filter]:bg-bone/75">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:rounded focus:bg-char focus:px-3 focus:py-2 focus:text-bone">
+    <header className="site-header sticky top-0 z-40 settle bg-bone">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:rounded focus:bg-char focus:px-3 focus:py-2 focus:text-cream">
         Skip to content
       </a>
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5 sm:gap-6">
-        <Link href="/" className="font-display text-xl tracking-tight whitespace-nowrap sm:text-2xl">
+      <div className="mx-auto flex h-20 max-w-[88rem] items-center justify-between gap-3 px-5 sm:gap-6 sm:px-[5%]">
+        <Link href="/" className="font-display text-[1.35rem] tracking-tight whitespace-nowrap sm:text-[1.7rem]">
           {name}
         </Link>
         <nav aria-label="Main" className="flex items-center gap-1 sm:gap-4">
-          <Link href="/menu" className="rounded-full px-2 py-2 text-sm sm:px-3 font-medium hover:text-ember">
+          <Link href="/menu" className="px-2 py-2 sm:px-3 hover:underline underline-offset-8">
             Menu
           </Link>
           {canReserve && (
-            <Link href="/reserve" className="rounded-full px-2 py-2 text-sm sm:px-3 font-medium hover:text-ember">
+            <Link href="/reserve" className="px-2 py-2 sm:px-3 hover:underline underline-offset-8">
               Reserve
             </Link>
           )}
-          <Link href="/about" className="hidden rounded-full px-3 py-2 text-sm font-medium hover:text-ember sm:inline">
+          <Link href="/about" className="hidden px-3 py-2 underline-offset-8 hover:underline sm:inline">
             About
           </Link>
-          <Link href="/contact" className="hidden rounded-full px-3 py-2 text-sm font-medium hover:text-ember sm:inline">
+          <Link href="/contact" className="hidden px-3 py-2 underline-offset-8 hover:underline sm:inline">
             Contact
           </Link>
           <BagButton />

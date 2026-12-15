@@ -17,7 +17,7 @@ export default async function MenuPage() {
     <Motion>
       <JsonLd data={menuJsonLd(menu)} />
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Menu", path: "/menu" }])} />
-      <header className="mx-auto max-w-6xl px-5 pt-14 pb-8">
+      <header className="mx-auto max-w-[88rem] px-5 sm:px-[5%] pt-14 pb-8">
         <h1 data-split className="font-display text-6xl tracking-tight sm:text-7xl">Menu</h1>
         <div data-rise className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-smoke">
           <OpenStatus hours={menu.hours} closures={menu.closures} timeZone={menu.location.timezone} />

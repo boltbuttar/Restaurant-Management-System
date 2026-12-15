@@ -81,13 +81,13 @@ export async function sendNotification(n: Notification): Promise<SendResult> {
 
 function layout(e: { restaurant: string; heading: string; body: string; footer: string; details?: string; button?: { label: string; url: string } }) {
   const paragraphs = e.body.trim().split(/\n{2,}/).map((p) => `<p style="margin:0 0 16px;line-height:1.5">${escapeHtml(p).replace(/\n/g, "<br>")}</p>`);
-  return `<!doctype html><html lang="en"><body style="margin:0;background:#F5F1EA;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1A1714">
+  return `<!doctype html><html lang="en"><body style="margin:0;background:#E6DACB;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#2E2C1F">
 <div style="max-width:520px;margin:0 auto;padding:32px 24px">
-<p style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#B8431E;margin:0">${escapeHtml(e.restaurant)}</p>
+<p style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#8F3D22;margin:0">${escapeHtml(e.restaurant)}</p>
 <h1 style="font-family:Georgia,serif;font-weight:400;font-size:30px;margin:8px 0 12px">${escapeHtml(e.heading)}</h1>
 ${paragraphs.join("\n")}
-${e.button ? `<p style="margin:0 0 16px"><a href="${escapeHtml(e.button.url)}" style="display:inline-block;background:#B8431E;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px">${escapeHtml(e.button.label)}</a></p>` : ""}
+${e.button ? `<p style="margin:0 0 16px"><a href="${escapeHtml(e.button.url)}" style="display:inline-block;background:#2E2C1F;color:#FFF8EE;text-decoration:none;padding:12px 20px">${escapeHtml(e.button.label)}</a></p>` : ""}
 ${e.details ?? ""}
-<p style="margin-top:24px;font-size:14px;color:#6b635a">${escapeHtml(e.footer)}</p>
+<p style="margin-top:24px;font-size:14px;color:#554e41">${escapeHtml(e.footer)}</p>
 </div></body></html>`;
 }

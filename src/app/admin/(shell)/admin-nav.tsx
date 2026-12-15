@@ -54,14 +54,14 @@ export function AdminNav({ role, name, restaurant }: { role: StaffRole; name: st
   return (
     <>
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-paper px-4 py-3 md:hidden print:hidden">
-        <span className="font-display text-xl">{restaurant}</span>
+      <header className="sticky top-0 z-30 flex items-center justify-between bg-bone px-4 py-3 md:hidden print:hidden">
+        <span className="font-display text-2xl">{restaurant}</span>
         <button
           type="button"
           onClick={() => setOpenOn(open ? null : pathname)}
           aria-expanded={open}
           aria-controls="admin-sidebar"
-          className="rounded-lg p-2 hover:bg-mist"
+          className="p-2 hover:bg-char/8"
         >
           {open ? <X className="size-5" /> : <MenuIcon className="size-5" />}
           <span className="sr-only">{open ? "Close navigation" : "Open navigation"}</span>
@@ -71,15 +71,15 @@ export function AdminNav({ role, name, restaurant }: { role: StaffRole; name: st
       <aside
         id="admin-sidebar"
         className={cn(
-          "w-full shrink-0 border-line bg-paper print:hidden md:sticky md:top-0 md:not-print:flex md:h-screen md:w-60 md:flex-col md:border-r",
-          open ? "block border-b" : "hidden md:not-print:flex",
+          "w-full shrink-0 print:hidden md:sticky md:top-0 md:not-print:flex md:h-screen md:w-60 md:flex-col",
+          open ? "block bg-bone" : "hidden md:not-print:flex",
         )}
       >
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:m-2 focus:rounded focus:bg-paper focus:p-2">
           Skip to content
         </a>
-        <div className="hidden px-5 py-5 md:block">
-          <span className="font-display text-xl">{restaurant}</span>
+        <div className="hidden px-6 pt-8 pb-5 md:block">
+          <span className="font-display text-2xl">{restaurant}</span>
         </div>
         <nav aria-label="Admin" className="flex-1 overflow-y-auto px-3 py-2">
           <ul className="space-y-1">
@@ -91,8 +91,8 @@ export function AdminNav({ role, name, restaurant }: { role: StaffRole; name: st
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                      active ? "bg-char text-paper" : "text-char/80 hover:bg-mist hover:text-char",
+                      "flex items-center gap-3 px-3 py-2 transition-colors",
+                      active ? "bg-char text-paper" : "hover:bg-char/8",
                     )}
                   >
                     <item.icon className="size-4" aria-hidden />
@@ -103,7 +103,7 @@ export function AdminNav({ role, name, restaurant }: { role: StaffRole; name: st
             })}
           </ul>
         </nav>
-        <div className="border-t border-line px-5 py-4">
+        <div className="px-6 py-5">
           <p className="truncate text-sm font-medium">{name}</p>
           <p className="text-xs text-smoke">{ROLE_LABEL[role]}</p>
           <button

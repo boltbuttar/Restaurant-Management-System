@@ -56,7 +56,7 @@ export function OrderSheet({ source, stripeKey = null, submitLabel, askName = fa
   if (payment?.clientSecret && stripeKey && source.kind === "table") {
     return (
       <div className="px-6 py-5">
-        <h3 className="font-display text-2xl">Pay {formatCents(payment.totalCents)}</h3>
+        <h3 className="font-display text-2xl">Pay <span className="font-sans">{formatCents(payment.totalCents)}</span></h3>
         <p className="mt-1 text-smoke">Order #{payment.orderNumber} goes to the kitchen as soon as the payment succeeds.</p>
         <CardPayment
           stripeKey={stripeKey}
@@ -148,7 +148,7 @@ export function OrderSheet({ source, stripeKey = null, submitLabel, askName = fa
           </dl>
         ) : <p className="text-sm text-smoke">{quote.error ?? "Calculating…"}</p>}
         {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
-        <button type="submit" disabled={pending || !totals || lineErrors.length > 0} className="mt-3 flex h-14 w-full items-center justify-center rounded-full bg-ember text-lg font-medium text-white hover:bg-ember-dark disabled:bg-smoke">
+        <button type="submit" disabled={pending || !totals || lineErrors.length > 0} className="mt-3 flex h-14 w-full items-center justify-center bg-char text-lg font-medium text-cream hover:bg-ember disabled:bg-smoke">
           {pending ? "Sending…" : method === "card" ? "Continue to payment" : submitLabel}
         </button>
       </div>

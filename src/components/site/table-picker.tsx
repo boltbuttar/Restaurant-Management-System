@@ -53,8 +53,8 @@ export function TablePicker({ at, party, value, onChange, error }: { at: string;
 
       <label
         className={cn(
-          "mt-4 inline-flex h-11 cursor-pointer items-center rounded-full border px-5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ember",
-          value === null ? "border-char bg-char text-bone" : "border-ash bg-paper hover:border-char",
+          "mt-4 inline-flex h-11 cursor-pointer items-center border px-5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ember",
+          value === null ? "border-char bg-char text-cream" : "border-ash bg-paper hover:border-char",
         )}
       >
         <input type="radio" name="table" className="sr-only" checked={value === null} onChange={() => onChange(null)} />
@@ -75,7 +75,7 @@ export function TablePicker({ at, party, value, onChange, error }: { at: string;
                   type="button"
                   aria-pressed={a.name === area.name}
                   onClick={() => setPickedArea(a.name)}
-                  className={cn("relative flex h-28 items-end overflow-hidden rounded-2xl bg-char bg-cover bg-center p-4 text-left text-bone sm:h-40", a.name === area.name ? "ring-2 ring-ember ring-offset-2 ring-offset-bone" : "hover:ring-1 hover:ring-char")}
+                  className={cn("relative flex h-28 items-end overflow-hidden rounded-2xl bg-char bg-cover bg-center p-4 text-left text-cream sm:h-40", a.name === area.name ? "ring-2 ring-ember ring-offset-2 ring-offset-bone" : "hover:ring-1 hover:ring-char")}
                   style={AREA_PHOTOS[a.name] ? { backgroundImage: `linear-gradient(to top, rgb(26 23 20 / 0.92), rgb(26 23 20 / 0.15) 75%), url(${AREA_PHOTOS[a.name]})` } : undefined}
                 >
                   <span>
@@ -105,12 +105,12 @@ function Room({ tables, area, value, onPick }: { tables: TableChoice[]; area: st
   const cols = Math.max(...tables.map((t) => t.x + t.w)) + 1 - x0;
   const rows = Math.max(...tables.map((t) => t.y + t.h)) + 1 - y0;
   return (
-    <div className="mt-4 overflow-hidden rounded-3xl bg-char text-bone">
+    <div className="mt-4 overflow-hidden rounded-3xl bg-char text-cream">
       <div
         // Floorboards under a warm light.
         style={{
           backgroundImage:
-            "radial-gradient(ellipse at 50% 35%, rgb(224 113 77 / 0.2), transparent 65%), repeating-linear-gradient(90deg, rgb(245 241 234 / 0.05) 0 1px, transparent 1px 44px), linear-gradient(#2a211b, #1a1714)",
+            "radial-gradient(ellipse at 50% 35%, rgb(230 169 135 / 0.22), transparent 65%), repeating-linear-gradient(90deg, rgb(245 241 234 / 0.05) 0 1px, transparent 1px 44px), linear-gradient(#3d3527, #2e2c1f)",
         }}
       >
         <div className="relative mx-auto" style={{ aspectRatio: `${cols} / ${rows}`, maxWidth: cols * 42 }}>
@@ -122,7 +122,7 @@ function Room({ tables, area, value, onPick }: { tables: TableChoice[]; area: st
                 key={t.id}
                 title={t.state === "free" ? `Table ${t.label}, ${seats(t)}` : `Table ${t.label}: ${NO[t.state]}`}
                 className={cn(
-                  "absolute rounded-xl has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-bone",
+                  "absolute rounded-xl has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-cream",
                   free ? "cursor-pointer motion-safe:transition-transform motion-safe:duration-200 motion-safe:hover:scale-105" : "cursor-not-allowed",
                   chosen && "motion-safe:scale-105",
                 )}
@@ -136,7 +136,7 @@ function Room({ tables, area, value, onPick }: { tables: TableChoice[]; area: st
           })}
         </div>
       </div>
-      <ul aria-hidden className="flex flex-wrap gap-x-6 gap-y-2 border-t border-bone/15 px-5 py-3 text-sm text-ash">
+      <ul aria-hidden className="flex flex-wrap gap-x-6 gap-y-2 border-t border-cream/15 px-5 py-3 text-sm text-ash">
         <li className="flex items-center gap-2"><span className="size-3 rounded-full bg-bone" />Free</li>
         <li className="flex items-center gap-2"><span className="size-3 rounded-full bg-ember-light" />Your table</li>
         <li className="flex items-center gap-2"><span className="size-3 rounded-full border border-dashed border-ash" />Booked or wrong size</li>
@@ -146,8 +146,8 @@ function Room({ tables, area, value, onPick }: { tables: TableChoice[]; area: st
 }
 
 const LOOK = {
-  free: { top: "#f5f1ea", rim: "#8a5a3c", chair: "#7a4b32", text: "#1a1714" },
-  chosen: { top: "#b8431e", rim: "#f5f1ea", chair: "#e0714d", text: "#ffffff" },
+  free: { top: "#f4ede2", rim: "#8a5a3c", chair: "#7a4b32", text: "#2e2c1f" },
+  chosen: { top: "#8f3d22", rim: "#f4ede2", chair: "#e6a987", text: "#ffffff" },
   off: { top: "none", rim: "#7d7266", chair: "none", text: "#a39a8d" },
 };
 
@@ -183,7 +183,7 @@ function TableArt({ table: t, look }: { table: TableChoice; look: keyof typeof L
       {chairs(t, W, H).map((s, i) => (
         <g key={i} transform={`translate(${s.x} ${s.y}) rotate(${s.turn})`}>
           <rect x={-3} y={-2.2} width={6} height={5} rx={1.6} fill={c.chair} stroke={off ? c.rim : "none"} strokeWidth={0.4} />
-          {!off && <rect x={-3.2} y={-2.8} width={6.4} height={1.5} rx={0.75} fill={c.chair} stroke="#1a1714" strokeWidth={0.25} />}
+          {!off && <rect x={-3.2} y={-2.8} width={6.4} height={1.5} rx={0.75} fill={c.chair} stroke="#2e2c1f" strokeWidth={0.25} />}
         </g>
       ))}
       {t.shape === "round" ? (
@@ -191,7 +191,7 @@ function TableArt({ table: t, look }: { table: TableChoice; look: keyof typeof L
       ) : (
         <rect x={4.5} y={4.5} width={W - 9} height={H - 9} rx={2.4} fill={c.top} {...line} />
       )}
-      <text x={W / 2} y={H / 2} dy="0.35em" textAnchor="middle" fontSize={8.5} fill={c.text} style={{ fontFamily: "var(--font-display)" }}>{t.label}</text>
+      <text x={W / 2} y={H / 2} dy="0.35em" textAnchor="middle" fontSize={8.5} fill={c.text} style={{ fontFamily: "var(--font-sans)" }}>{t.label}</text>
     </svg>
   );
 }

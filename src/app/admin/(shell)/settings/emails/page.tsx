@@ -28,7 +28,7 @@ async function EmailsPage() {
           </ul>
         </div>
       )}
-      <ul className="divide-y divide-line rounded-xl border border-line bg-paper">
+      <ul className="divide-y divide-line bg-paper shadow-paper">
         {NOTIFICATION_KINDS.map((k) => {
           const t = templates.get(k);
           return (

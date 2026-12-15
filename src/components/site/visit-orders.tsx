@@ -20,7 +20,7 @@ export function VisitOrders({ orders }: { orders: VisitOrder[] }) {
   const total = live.reduce((n, o) => n + o.total_cents, 0);
   const due = live.filter((o) => o.payment_status === "unpaid").reduce((n, o) => n + o.total_cents, 0);
   return (
-    <section aria-labelledby="ordered" className="rounded-3xl bg-paper p-6">
+    <section aria-labelledby="ordered" className="bg-paper shadow-paper p-6">
       <h2 id="ordered" className="font-display text-2xl">Ordered so far</h2>
       <ul className="mt-2 divide-y divide-ash" aria-live="polite">
         {[...orders].reverse().map((o) => (

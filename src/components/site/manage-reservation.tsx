@@ -6,8 +6,8 @@ import { localDateKey } from "@/domain/hours";
 import { cancelReservation, changeReservation } from "@/server/actions/reserve";
 import { SlotPicker, type BookingConfig, type Choice } from "./slot-picker";
 
-const pill = "inline-flex h-12 items-center justify-center rounded-full px-6 font-medium disabled:opacity-60";
-const outline = `${pill} border border-char hover:bg-char hover:text-bone`;
+const pill = "inline-flex h-12 items-center justify-center px-6 font-medium disabled:opacity-60";
+const outline = `${pill} border border-char hover:bg-char hover:text-cream`;
 
 export function ManageReservation({
   token,
@@ -76,7 +76,7 @@ export function ManageReservation({
         </div>
         {error && <p role="alert" className="text-danger">{error}</p>}
         <div className="flex flex-wrap gap-3">
-          <button type="submit" disabled={pending} className={`${pill} bg-ember text-white hover:bg-ember-dark`}>{pending ? "Saving…" : "Save changes"}</button>
+          <button type="submit" disabled={pending} className={`${pill} bg-char text-cream hover:bg-ember`}>{pending ? "Saving…" : "Save changes"}</button>
           <button type="button" disabled={pending} onClick={() => open("view")} className={outline}>Keep it as it was</button>
         </div>
       </form>

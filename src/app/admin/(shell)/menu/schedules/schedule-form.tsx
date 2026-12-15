@@ -87,7 +87,7 @@ export function ScheduleForm({ id, initial, items }: { id: string | null; initia
         {e.prices && <p role="alert" className="mb-3 text-sm text-danger">{e.prices}</p>}
         {v.prices.length > 0 && (
           <table className="mb-4 w-full text-sm">
-            <thead className="text-left text-xs text-smoke uppercase">
+            <thead className="text-left text-sm text-smoke">
               <tr>
                 <th scope="col" className="pb-2 font-medium">Item</th>
                 <th scope="col" className="pb-2 text-right font-medium">Regular</th>

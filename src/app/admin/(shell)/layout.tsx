@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Toaster } from "sonner";
 import { PageSkeleton } from "@/components/admin/page-skeleton";
+import { Shade } from "@/components/shade";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { requireStaff } from "@/server/auth";
 import { getPublicMenu } from "@/server/public-menu";
@@ -22,12 +23,15 @@ export const metadata: Metadata = {
 export default function AdminShellLayout({ children }: LayoutProps<"/admin">) {
   return (
     <ConfirmProvider>
-      <div className="min-h-screen bg-mist md:flex">
-        <Suspense fallback={<aside className="hidden w-60 shrink-0 border-r border-line bg-paper md:block" />}>
+      <div className="relative isolate min-h-screen overflow-x-clip bg-bone md:flex">
+        <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-96 overflow-hidden mask-b-from-60% print:hidden">
+          <Shade className="-top-40 left-[34%] w-[44rem]" />
+        </div>
+        <Suspense fallback={<aside className="hidden w-60 shrink-0 md:block" />}>
           <Nav />
         </Suspense>
         <main id="main" className="min-w-0 flex-1 px-4 py-6 pb-24 md:px-8 md:py-8">
-          <div className="mx-auto max-w-5xl">
+          <div className="mx-auto max-w-6xl">
             <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
           </div>
         </main>

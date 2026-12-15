@@ -30,7 +30,7 @@ async function ModifiersPage() {
       {groups.length === 0 ? (
         <EmptyState title="No modifier groups yet">Create one, then attach it to items from the item editor.</EmptyState>
       ) : (
-        <ul className="divide-y divide-line rounded-xl border border-line bg-paper">
+        <ul className="divide-y divide-line bg-paper shadow-paper">
           {groups.map((g) => (
             <li key={g.id}>
               <Link href={`/admin/menu/modifiers/${g.id}`} className="block px-4 py-3 hover:bg-mist/60">

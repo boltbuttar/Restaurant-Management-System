@@ -16,10 +16,10 @@ export function StaffManager({ members, canManage, currentUserId }: { members: M
 
   return (
     <div className="space-y-6">
-      <div className="overflow-x-auto rounded-xl border border-line bg-paper">
+      <div className="overflow-x-auto bg-paper shadow-paper">
         <table className="w-full text-sm">
           <caption className="sr-only">Staff members</caption>
-          <thead className="border-b border-line text-left text-xs text-smoke uppercase">
+          <thead className="border-b border-line text-left text-sm text-smoke">
             <tr>
               <th scope="col" className="px-4 py-2 font-medium">Name</th>
               <th scope="col" className="px-4 py-2 font-medium">Role</th>

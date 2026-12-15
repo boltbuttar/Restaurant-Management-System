@@ -59,8 +59,8 @@ async function Tracking({ params, searchParams }: PageProps<"/order/track/[token
   return (
     <div className="mx-auto max-w-2xl px-5 py-12 sm:py-16">
       {!done && <LiveRefresh topic={trackingTopic(token)} />}
-      <p className="text-sm tracking-[0.18em] text-smoke uppercase">{o.location.name}</p>
-      <h1 className="mt-2 font-display text-5xl tracking-tight sm:text-6xl">Order #{o.order_number}</h1>
+      <p className="text-lg text-smoke">{o.location.name}</p>
+      <h1 className="mt-2 font-display text-5xl tracking-tight sm:text-6xl">Order <span className="font-sans font-light">#{o.order_number}</span></h1>
 
       <div role="status" aria-live="polite" className="mt-4 text-lg">
         {o.status === "cancelled" ? (
@@ -94,7 +94,7 @@ async function Tracking({ params, searchParams }: PageProps<"/order/track/[token
         </ol>
       )}
 
-      <section aria-labelledby="items" className="mt-12 rounded-3xl bg-paper p-6">
+      <section aria-labelledby="items" className="mt-12 bg-paper shadow-paper p-6">
         <h2 id="items" className="font-display text-2xl">Your order</h2>
         <ul className="mt-3 divide-y divide-ash">
           {o.items.map((i, n) => (

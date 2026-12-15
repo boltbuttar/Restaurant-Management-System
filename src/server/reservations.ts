@@ -109,7 +109,7 @@ export async function sendReservationEmail(reservationId: string, kind: Reservat
     values: { first_name: r.guest_name.split(" ")[0], date_time: when, guests: party },
     button: { label: gone ? "Book another time" : "Change or cancel", url: link },
     details: {
-      html: `<p style="border-top:1px solid #e3ddd3;border-bottom:1px solid #e3ddd3;padding:16px 0;font-size:18px"><strong>${escapeHtml(when)}</strong><br>${party}, under ${escapeHtml(r.guest_name)}</p>`,
+      html: `<p style="border-top:1px solid #bfb19d;border-bottom:1px solid #bfb19d;padding:16px 0;font-size:18px"><strong>${escapeHtml(when)}</strong><br>${party}, under ${escapeHtml(r.guest_name)}</p>`,
       text: `${when}\n${party}, under ${r.guest_name}`,
     },
   });

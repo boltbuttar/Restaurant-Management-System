@@ -90,7 +90,7 @@ async function ReservationsPage({ searchParams }: PageProps<"/admin/reservations
       {day.length === 0 ? (
         <EmptyState title="No reservations this day">Online bookings appear here right away. Add phone bookings with “New reservation”.</EmptyState>
       ) : (
-          <ul className="divide-y divide-line rounded-xl border border-line bg-paper">
+          <ul className="divide-y divide-line bg-paper shadow-paper">
             {day.map((r) => (
               <li key={r.id} className={cn("flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3", !isOpenReservation(r.status) && "text-smoke")}>
                 <span className="tabular w-20 font-semibold">{formatClock(new Date(r.starts_at), timeZone)}</span>

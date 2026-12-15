@@ -24,7 +24,7 @@ export function Timeline({ reservations, tables, timeZone, now }: { reservations
   return (
     <section aria-labelledby="timeline" className="mt-8">
       <h2 id="timeline" className="mb-3 text-sm font-semibold">By table</h2>
-      <div className="overflow-x-auto rounded-xl border border-line bg-paper">
+      <div className="overflow-x-auto bg-paper shadow-paper">
         <div className="min-w-2xl" style={{ width: `max(100%, ${hours.length * 5 + 6}rem)` }}>
           <div className="flex border-b border-line text-xs text-smoke">
             <div className="sticky left-0 z-10 w-24 shrink-0 border-r border-line bg-paper px-3 py-2">Table</div>

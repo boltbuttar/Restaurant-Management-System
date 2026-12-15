@@ -46,7 +46,7 @@ export function CategoriesManager({ categories }: { categories: Cat[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-line bg-paper">
+      <div className="bg-paper shadow-paper">
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={ordered.map((c) => c.id)} strategy={verticalListSortingStrategy}>
             <ul className="divide-y divide-line">
@@ -66,7 +66,7 @@ export function CategoriesManager({ categories }: { categories: Cat[] }) {
       </div>
 
       {editing === "new" ? (
-        <div className="rounded-xl border border-line bg-paper p-4">
+        <div className="bg-paper shadow-paper p-4">
           <CategoryForm id={null} initial={EMPTY} onDone={() => setEditing(null)} itemCount={0} />
         </div>
       ) : (
