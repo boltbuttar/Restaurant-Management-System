@@ -2,7 +2,7 @@
 
 A restaurant platform for the US market: an SEO-friendly customer website, a Shopify-style admin, and live kitchen and pickup screens. The demo restaurant is the fictional **Lumen Kitchen** in Austin, TX.
 
-> **Status: Phases 1–3 of 6 are done** (staff auth + menu management; customer website + online pickup ordering; kitchen display, pickup board and live order tracking).
+> **Status: Phases 1–4 of 6 are done** (staff auth + menu management; customer website + online pickup ordering; kitchen display, pickup board and live order tracking; reservations and floor management).
 > Reservations, QR ordering and reports are **not built yet**. See [docs/01-architecture.md](docs/01-architecture.md) §5 for the phase plan and [docs/02-design-direction.md](docs/02-design-direction.md) for the design.
 
 ## What Phase 1 includes
@@ -66,6 +66,34 @@ select cron.schedule('cleanup-orders', '*/15 * * * *', $$
       (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')))
 $$);
 ```
+
+## What Phase 4 includes
+
+| Area | Built |
+|---|---|
+| Booking page `/reserve` | Party size, day and live free times (refreshed every 30 seconds). Static, indexable page with `ReserveAction` structured data |
+| No double booking | Postgres refuses overlapping bookings on a table (`EXCLUDE` constraint). Booking also runs under a lock that picks the smallest table that fits. Tested with 12 simultaneous requests |
+| Rules | Opening hours, closures, notice, how far ahead, turn time by party size, guests per time slot, last seating before closing. Larger parties (over 6) hold a table but wait for staff approval |
+| Guest link `/reservation/[token]` | Change or cancel without an account. Only a hash of the link is stored |
+| Email | Requested, confirmed, changed, cancelled, declined, and a reminder the day before (once, in daytime). SMS is off because no provider is free |
+| Admin `/admin/reservations` | Week strip, day list, timeline by table, approve or decline, phone bookings, edit, join several tables for one party |
+| Floor `/admin/floor` | Live map: Available, Reserved (from 60 minutes before a booking), Occupied, Needs cleaning. Seat guests, finish, undo, no-show |
+| Layout editor `/admin/floor/edit` | Owners and managers. Drag or use arrow keys; a table with upcoming bookings can't be removed |
+
+Owners, managers, waiters and cashiers can use reservations and the floor. Chefs can't see guest contact details.
+
+### Phase 4 setup
+
+1. Apply the new migration: `npx supabase db push`.
+2. Reservations are **off** until you switch them on. New projects get demo tables and settings from `supabase/seed.sql`. In an existing project, add your tables under **Floor → Edit layout**, then run this in the SQL editor (a settings screen comes in Phase 6):
+
+```sql
+update public.locations set settings = settings || '{"reservations": {"enabled": true, "leadMinutes": 60,
+  "horizonDays": 60, "slotMinutes": 15, "autoConfirmMaxParty": 6, "maxCoversPerSlot": 24, "lastSeatingMinutes": 60},
+  "turnTimes": {"2": 90, "4": 105, "6": 120}}';
+```
+
+3. Reminders use the same daily job as the Phase 3 cleanup, now at 16:00 UTC (10 or 11 AM in Austin). Pick another hour in `vercel.json` if your restaurant is in another time zone: reminders only go out between 9 AM and 9 PM local time.
 
 ## Stack
 
@@ -146,7 +174,7 @@ supabase/seed.sql       Fictional demo restaurant + menu
 src/domain/             Pure TS business logic (money, pricing, schedules, CSV); no I/O, fully unit-tested
 src/server/             server-only: auth guard (DAL), Server Actions, queries, rate limiting
 src/lib/                Supabase clients, env validation, Zod schemas shared by client and server
-src/app/admin/(shell)/  Admin pages (menu, staff, overview)
+src/app/admin/(shell)/  Admin pages (orders, reservations, floor, menu, staff, overview)
 src/app/(ops)/          Kitchen screen and pickup board
 src/app/login, auth/    Sign-in, email link confirmation, set password; admin/mfa = TOTP
 src/proxy.ts            Next 16 proxy: refreshes the session, sends signed-out /admin and /kitchen visits to /login
@@ -162,6 +190,7 @@ tests/unit, tests/db    Vitest projects
 - **CSV**: imports are size-capped, fully validated and atomic. Exports neutralize formula cells (`=`, `+`, `-`, `@`) against spreadsheet injection.
 - **Redirects**: post-login `next=` only accepts same-site paths.
 - **Audit log**: menu, staff and location changes record who changed what, with before and after values.
+- **Reservation links** are derived from the booking id with a key made from `SUPABASE_SECRET_KEY`, and only their SHA-256 is stored. Booking is rate-limited per connection and per email address.
 - **Payments** (Phase 2): Stripe Payment Element only. Card data never touches this app.
 
 ## Free-tier notes
@@ -171,6 +200,7 @@ See [docs/01-architecture.md §8](docs/01-architecture.md). The important ones:
 - **Vercel Hobby is for non-commercial use only.** Use it for development and demos. A live restaurant needs Pro or another host.
 - **Supabase Free pauses a project after about a week of inactivity and has no backups.** A backup job is planned. Use Pro for production.
 - **Images are resized in the browser** to 640 px and 1600 px WebP before upload, so no paid image transformation is needed.
+- **Resend Free sends 100 emails a day** (3,000 a month), shared by orders and reservations. A busy restaurant will pass that: a booking uses two (confirmation and reminder) and a pickup order two. The reminder job sends at most 50 per run.
 - `NEXT_PUBLIC_*` variables are inlined at **build** time. Set them before `npm run build`.
 
 ## Known limitations
@@ -180,5 +210,8 @@ See [docs/01-architecture.md §8](docs/01-architecture.md). The important ones:
 - `src/types/database.ts` is hand-written in the generated format until a project is linked (`npm run db:types`).
 - Refunds are full refunds on cancelled orders. Make partial refunds in the Stripe dashboard; the webhook records them.
 - Guests are not emailed when an order is cancelled; the tracking page shows it.
+- Pre-ordering food with a reservation isn't built yet; it fits with dine-in ordering in Phase 5.
+- "Mark occupied" on the floor only sets the table's status. Walk-in parties, table QR codes and the waitlist come in Phase 5.
+- Reminders that fail to send (for example over the email limit) are logged, not retried.
 - Seeded dishes have no photos; upload them in the admin and the site picks them up.
 - Security headers (CSP, HSTS) are planned for Phase 6.

@@ -1,18 +1,21 @@
 "use client";
-import { ChefHat, ClipboardList, LayoutDashboard, LogOut, Menu as MenuIcon, MonitorCheck, UtensilsCrossed, Users, X } from "lucide-react";
+import { Armchair, CalendarDays, ChefHat, ClipboardList, LayoutDashboard, LogOut, Menu as MenuIcon, MonitorCheck, UtensilsCrossed, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/components/ui";
+import { FRONT_ROLES } from "@/domain/reservation-state";
 import { getBrowserClient } from "@/lib/supabase/browser";
 import type { StaffRole } from "@/types/rows";
 
-type NavItem = { href: string; label: string; icon: typeof LayoutDashboard; roles?: StaffRole[]; exact?: boolean };
+type NavItem = { href: string; label: string; icon: typeof LayoutDashboard; roles?: readonly StaffRole[]; exact?: boolean };
 
-// Later phases add Reservations, Floor, Reports, Settings.
+// Later phases add Reports and Settings.
 const NAV: NavItem[] = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/admin/orders", label: "Orders", icon: ClipboardList },
+  { href: "/admin/reservations", label: "Reservations", icon: CalendarDays, roles: FRONT_ROLES },
+  { href: "/admin/floor", label: "Floor", icon: Armchair, roles: FRONT_ROLES },
   { href: "/kitchen", label: "Kitchen screen", icon: ChefHat },
   { href: "/board", label: "Pickup board", icon: MonitorCheck },
   { href: "/admin/menu", label: "Menu", icon: UtensilsCrossed },

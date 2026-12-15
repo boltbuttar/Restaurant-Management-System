@@ -50,8 +50,8 @@ export default async function HomePage() {
                 Order pickup <ArrowRight className="size-5" aria-hidden />
               </Link>
             )}
-            <Link href="/menu" className="inline-flex h-14 items-center rounded-full border border-char px-8 text-lg font-medium hover:bg-char hover:text-bone">
-              See the menu
+            <Link href={l.reservations.enabled ? "/reserve" : "/menu"} className="inline-flex h-14 items-center rounded-full border border-char px-8 text-lg font-medium hover:bg-char hover:text-bone">
+              {l.reservations.enabled ? "Reserve a table" : "See the menu"}
             </Link>
           </div>
           <OpenStatus hours={menu.hours} closures={menu.closures} timeZone={l.timezone} className="mt-8 block text-sm text-smoke" />

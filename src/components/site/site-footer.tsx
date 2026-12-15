@@ -35,6 +35,7 @@ export function SiteFooter({ menu }: { menu: PublicMenu | null }) {
           <h2 className="text-sm tracking-[0.18em] text-bone/60 uppercase">Explore</h2>
           <ul className="mt-4 space-y-2 text-bone/85">
             <li><Link href="/menu" className="hover:text-bone">Menu &amp; ordering</Link></li>
+            {l?.reservations.enabled && <li><Link href="/reserve" className="hover:text-bone">Reserve a table</Link></li>}
             <li><Link href="/#visit" className="hover:text-bone">Visit us</Link></li>
             <li><Link href="/login" className="hover:text-bone">Staff sign in</Link></li>
           </ul>

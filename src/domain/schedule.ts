@@ -12,15 +12,25 @@ export type DailyWindow = {
   end: string;
 };
 
+/**
+ * Creating an Intl.DateTimeFormat costs about a hundred times more than using
+ * one, and availability checks need thousands of conversions, so keep one per zone.
+ */
+export function perZone(make: (timeZone: string) => Intl.DateTimeFormat): (timeZone: string) => Intl.DateTimeFormat {
+  const cache = new Map<string, Intl.DateTimeFormat>();
+  return (timeZone) => {
+    let f = cache.get(timeZone);
+    if (!f) cache.set(timeZone, (f = make(timeZone)));
+    return f;
+  };
+}
+
+const clockFormat = perZone((timeZone) =>
+  new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }));
+
 /** Local weekday (0-6) and minutes since midnight at `at` in `timeZone`. */
 export function localClock(at: Date, timeZone: string): { weekday: number; minutes: number } {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(at);
+  const parts = clockFormat(timeZone).formatToParts(at);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   const weekday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
   return { weekday, minutes: Number(get("hour")) * 60 + Number(get("minute")) };

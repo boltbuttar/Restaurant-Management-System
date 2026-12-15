@@ -2,14 +2,17 @@ import type { Metadata } from "next";
 import { streamed } from "@/components/admin/page-skeleton";
 import Link from "next/link";
 import { Card, PageHeader } from "@/components/ui";
+import { localDateKey } from "@/domain/hours";
+import { FRONT_ROLES } from "@/domain/reservation-state";
 import { can, requireStaff } from "@/server/auth";
 import { getCategories, getItemList, getModifierGroups, getSchedules } from "@/server/queries/menu";
+import { getBookingSettings, listReservations } from "@/server/queries/reservations";
 
 export const metadata: Metadata = { title: "Overview" };
 
 /**
- * Phase 1 overview: menu health. Today's orders, revenue, reservations and
- * top sellers arrive with ordering (Phase 2-3) and reports (Phase 6).
+ * Overview: today's reservations and menu health. Revenue and top sellers
+ * arrive with reports (Phase 6).
  */
 async function OverviewPage({ searchParams }: PageProps<"/admin">) {
   const staff = await requireStaff();
@@ -20,18 +23,21 @@ async function OverviewPage({ searchParams }: PageProps<"/admin">) {
     getModifierGroups(staff.locationId),
     getSchedules(staff.locationId),
   ]);
+  const booked = FRONT_ROLES.includes(staff.role) ? await todaysBookings(staff.locationId) : null;
   const soldOut = items.filter((i) => !i.is_available);
   const noPhoto = items.filter((i) => !i.image_path).length;
 
   return (
     <>
-      <PageHeader title={`Hi, ${staff.displayName.split(" ")[0]}`} description="Here's how the menu looks right now." />
+      <PageHeader title={`Hi, ${staff.displayName.split(" ")[0]}`} description="Here's how today looks." />
       {denied && (
         <p role="alert" className="mb-6 rounded-lg bg-warn/10 px-4 py-3 text-sm text-warn">
           Your role doesn&apos;t have access to that page.
         </p>
       )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {booked && <Stat label="Reservations today" value={booked.count} href="/admin/reservations" />}
+        {booked && <Stat label="Reserved guests today" value={booked.covers} href="/admin/floor" />}
         <Stat label="Menu items" value={items.length} href="/admin/menu" />
         <Stat label="Sold out" value={soldOut.length} href="/admin/menu" tone={soldOut.length ? "warn" : undefined} />
         <Stat label="Categories" value={categories.length} href={can.editMenu(staff) ? "/admin/menu/categories" : undefined} />
@@ -64,6 +70,13 @@ async function OverviewPage({ searchParams }: PageProps<"/admin">) {
       </div>
     </>
   );
+}
+
+async function todaysBookings(locationId: string) {
+  const { timeZone } = await getBookingSettings(locationId);
+  const rows = (await listReservations(locationId, localDateKey(new Date(), timeZone), 1, timeZone))
+    .filter((r) => r.status !== "cancelled" && r.status !== "no_show");
+  return { count: rows.length, covers: rows.reduce((n, r) => n + r.party_size, 0) };
 }
 
 function Stat({ label, value, href, tone }: { label: string; value: number; href?: string; tone?: "warn" }) {

@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { CartMenuItem } from "@/domain/cart";
+import { readReservationRules, type ReservationRules } from "@/domain/availability";
 import type { HoursRow } from "@/domain/hours";
 import type { DailyWindow } from "@/domain/schedule";
 import { isSupabaseConfigured, publicEnv } from "@/lib/env";
@@ -50,6 +51,7 @@ export type PublicLocation = {
   taxRateBps: number;
   serviceChargeBps: number;
   ordering: { enabled: boolean; leadMinutes: number; intervalMinutes: number; horizonHours: number };
+  reservations: ReservationRules;
 };
 
 export type PublicMenu = {
@@ -175,6 +177,7 @@ export async function loadMenu(): Promise<PublicMenu | null> {
       taxRateBps: l.tax_rate_bps,
       serviceChargeBps: l.service_charge_bps,
       ordering: readOrdering(l.settings),
+      reservations: readReservationRules(l.settings),
     },
     hours: hours.data!.map((h) => ({ weekday: h.weekday, opensAt: h.opens_at, closesAt: h.closes_at })),
     closures: closures.data!.map((c) => c.closed_on),

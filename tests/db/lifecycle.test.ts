@@ -177,7 +177,8 @@ describe("live updates", () => {
   it("stays silent for unpaid card orders", () =>
     scenario("chef", { method: "card" }, async (c) => {
       await c.query("reset role");
-      expect((await c.query("select 1 from realtime.messages")).rows).toHaveLength(0);
+      // Seeded tables announce themselves on the floor channel; orders must not.
+      expect((await c.query("select 1 from realtime.messages where topic not like 'floor:%'")).rows).toHaveLength(0);
     }));
 
   it("lets only that location's staff join the ops channel", async () => {

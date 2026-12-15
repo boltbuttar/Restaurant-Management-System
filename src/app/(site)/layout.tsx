@@ -11,7 +11,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
   const menu = await getPublicMenu();
   return (
     <div className="flex min-h-screen flex-col bg-bone">
-      <SiteHeader name={menu?.location.name ?? "Lumen Kitchen"} />
+      <SiteHeader name={menu?.location.name ?? "Lumen Kitchen"} canReserve={menu?.location.reservations.enabled ?? false} />
       <main id="main" className="flex-1">
         {children}
       </main>

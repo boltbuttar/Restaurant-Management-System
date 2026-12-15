@@ -25,7 +25,7 @@ export function restaurantJsonLd(menu: PublicMenu) {
     email: l.email ?? undefined,
     servesCuisine: ["American", "Texan"],
     priceRange: "$$",
-    acceptsReservations: false, // becomes true with Phase 4
+    acceptsReservations: l.reservations.enabled ? siteUrl("/reserve") : false,
     hasMenu: siteUrl("/menu"),
     address: {
       "@type": "PostalAddress",
@@ -37,7 +37,12 @@ export function restaurantJsonLd(menu: PublicMenu) {
     },
     geo: l.latitude !== null && l.longitude !== null ? { "@type": "GeoCoordinates", latitude: l.latitude, longitude: l.longitude } : undefined,
     openingHoursSpecification: openingHoursSpecification(menu.hours),
-    potentialAction: { "@type": "OrderAction", target: siteUrl("/menu"), deliveryMethod: "http://purl.org/goodrelations/v1#DeliveryModePickUp" },
+    potentialAction: [
+      { "@type": "OrderAction", target: siteUrl("/menu"), deliveryMethod: "http://purl.org/goodrelations/v1#DeliveryModePickUp" },
+      ...(l.reservations.enabled
+        ? [{ "@type": "ReserveAction", target: siteUrl("/reserve"), result: { "@type": "FoodEstablishmentReservation", name: "Table reservation" } }]
+        : []),
+    ],
   };
 }
 

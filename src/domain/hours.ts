@@ -2,15 +2,19 @@
  * Opening hours, closures and pickup times. Pure functions over the
  * restaurant's IANA time zone (DST handled by Intl).
  */
-import { formatTime12h, isWindowActive, localClock, timeToMinutes } from "./schedule";
+import { formatTime12h, isWindowActive, localClock, perZone, timeToMinutes } from "./schedule";
 
 export type HoursRow = { weekday: number; opensAt: string; closesAt: string };
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
+const dateFormat = perZone((timeZone) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }));
+const timeFormat = perZone((timeZone) => new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", minute: "2-digit" }));
+
 /** "2026-12-25" for the local calendar date of `at` in `timeZone`. */
 export function localDateKey(at: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
+  return dateFormat(timeZone).format(at);
 }
 
 /**
@@ -95,7 +99,7 @@ export function openingHoursSpecification(hours: readonly HoursRow[]) {
 
 /** "3:45 PM" in the restaurant's zone. */
 export function formatClock(at: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", minute: "2-digit" }).format(at);
+  return timeFormat(timeZone).format(at);
 }
 
 /** "Today 3:45 PM" / "Tomorrow 11:00 AM" / "Sat 11:00 AM". */

@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { TIP_PRESETS, type TipChoice } from "@/domain/cart";
 import { asapAvailable, formatSlot, pickupSlots, type HoursRow } from "@/domain/hours";
 import { formatCents, parseDollarsToCents } from "@/domain/money";
 import { Field, fieldAria, cn } from "@/components/ui";
+import { useMinute } from "@/components/ui/use-minute";
 import { placeOrder, quoteCart, type PlacedOrder, type QuoteResult } from "@/server/actions/checkout";
 import { bag, useBag } from "./cart-store";
 import { BagRow } from "./bag";
@@ -16,13 +17,6 @@ type Ordering = { enabled: boolean; leadMinutes: number; intervalMinutes: number
 
 let stripePromise: Promise<Stripe | null> | null = null;
 const getStripe = (key: string) => (stripePromise ??= loadStripe(key));
-
-// Current minute, client-only (pickup slots depend on "now").
-const subscribeMinute = (cb: () => void) => {
-  const t = setInterval(cb, 30_000);
-  return () => clearInterval(t);
-};
-const currentMinute = () => Math.floor(Date.now() / 60_000);
 
 const input = "block h-12 w-full rounded-xl border border-ash bg-paper px-4 aria-[invalid=true]:border-danger";
 
@@ -43,7 +37,7 @@ export function CheckoutForm({
 }) {
   const lines = useBag();
   const router = useRouter();
-  const minute = useSyncExternalStore(subscribeMinute, currentMinute, () => 0);
+  const minute = useMinute(); // pickup slots depend on "now"
 
   const [pickup, setPickup] = useState<string>("asap"); // "asap" | ISO
   const [paymentMethod, setPaymentMethod] = useState<"card" | "counter">(stripeKey ? "card" : "counter");

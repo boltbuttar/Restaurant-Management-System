@@ -148,3 +148,25 @@ select '00000000-0000-4000-8000-0000000000b1', i.id, p
                ('charred-street-corn', 699), ('smoked-queso', 899)) as h(slug, p)
   join public.menu_items i on i.slug = h.slug and i.location_id = '00000000-0000-4000-8000-000000000001'
 on conflict do nothing;
+
+-- ---------------------------------------------------------------------------
+-- Reservation rules and a 13-table floor (grid is 24 x 16 cells)
+-- ---------------------------------------------------------------------------
+update public.locations
+   set settings = '{"reservations": {"enabled": true, "leadMinutes": 60, "horizonDays": 60, "slotMinutes": 15,
+                     "autoConfirmMaxParty": 6, "maxCoversPerSlot": 24, "lastSeatingMinutes": 60}}'::jsonb || settings
+ where id = '00000000-0000-4000-8000-000000000001';
+
+insert into public.dining_tables (id, location_id, label, area, seats_min, seats_max, shape, x, y, w, h)
+select ('00000000-0000-4000-8000-0000000001' || lpad(n::text, 2, '0'))::uuid, '00000000-0000-4000-8000-000000000001',
+       label, area, smin, smax, shape, x, y, w, h
+  from (values
+    (1,  '1',  'Main room', 1, 2, 'round',  1, 1, 3, 3), (2,  '2',  'Main room', 1, 2, 'round',  5, 1, 3, 3),
+    (3,  '3',  'Main room', 1, 2, 'round',  9, 1, 3, 3), (4,  '4',  'Main room', 2, 4, 'square', 1, 6, 3, 3),
+    (5,  '5',  'Main room', 2, 4, 'square', 5, 6, 3, 3), (6,  '6',  'Main room', 2, 4, 'square', 9, 6, 3, 3),
+    (7,  '7',  'Main room', 4, 6, 'square', 1, 11, 5, 3), (8, '8',  'Main room', 4, 6, 'square', 7, 11, 5, 3),
+    (9,  '9',  'Main room', 6, 10, 'square', 14, 11, 8, 3),
+    (10, 'P1', 'Patio', 1, 2, 'round', 15, 1, 3, 3), (11, 'P2', 'Patio', 1, 2, 'round', 20, 1, 3, 3),
+    (12, 'P3', 'Patio', 2, 4, 'square', 15, 6, 3, 3), (13, 'P4', 'Patio', 2, 4, 'square', 20, 6, 3, 3)
+  ) as t(n, label, area, smin, smax, shape, x, y, w, h)
+on conflict (id) do nothing;

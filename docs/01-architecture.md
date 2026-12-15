@@ -99,8 +99,8 @@ erDiagram
 - `schedule_prices`: schedule_id, item_id, price_cents. During an active schedule this price overrides the base price.
 
 **Floor and reservations**
-- `dining_tables`: location_id, label, area, seats_min, seats_max, shape, x, y, w, h, rotation (floor editor), `status` enum (`available`, `reserved`, `occupied`, `needs_cleaning`), `qr_token` (rotatable).
-- `reservations`: location_id, customer_id, party_size, starts_at, ends_at, `status` enum (`pending`, `confirmed`, `seated`, `completed`, `cancelled`, `no_show`), `manage_token_hash`, notes, source (`web`, `phone`, `walk_in`), optional pre-order `order_id`.
+- `dining_tables`: location_id, label, area, seats_min, seats_max, shape, x, y, w, h, rotation (floor editor), `status` enum (`available`, `occupied`, `needs_cleaning`; "reserved" is derived from the next booking so it can't go stale). Phase 5 adds `qr_token` (rotatable).
+- `reservations`: location_id, customer_id, party_size, starts_at, ends_at, `status` enum (`pending`, `confirmed`, `seated`, `completed`, `cancelled`, `no_show`), `manage_token_hash`, notes, source (`web`, `phone`, `walk_in`). The optional pre-order link moves to Phase 5 with dine-in ordering.
 - `reservation_tables`: reservation_id, table_id, `during tstzrange`, `is_active bool`.
   **`EXCLUDE USING gist (table_id WITH =, during WITH &&) WHERE (is_active)`**: Postgres itself refuses an overlapping booking, so a double booking is impossible even under concurrent requests.
 - `table_sessions`: table_id, party_size, opened_at, closed_at, reservation_id (nullable = walk-in), server_id. A **partial unique index** allows one open session per table. The QR link resolves `qr_token`, then the open session.
@@ -229,7 +229,7 @@ restaurant-os/
 | 1 | **Foundation, auth, menu management** | Repo, CI, Supabase schema (core + menu), staff auth + roles + MFA, admin shell, full menu CRUD, modifiers, images, drag-sort, bulk edit, CSV import/export, schedules | RLS role matrix, CSV round-trip, pricing/schedule unit tests |
 | 2 | **Customer site and ordering** | Design system, GSAP motion layer, Home/Menu/category pages, cart, checkout (Stripe + pay-at-counter), tax/tip/service charge, confirmation email, tracking page | Pricing/tax, webhook idempotency, checkout e2e (Stripe test mode) |
 | 3 | **KDS and order lifecycle** | KDS (tickets, timers, per-item bump, late alert, stations), pickup board, live tracking, admin order management, "ready" email | State-machine unit + DB tests, realtime e2e |
-| 4 | **Reservations and floor** | Availability engine, reserve flow, manage link, admin calendar + floor view, floor layout editor, reminders, optional pre-order | Conflict tests incl. **concurrent** double-booking attempts |
+| 4 | **Reservations and floor** | Availability engine, reserve flow, manage link, admin calendar + floor view, floor layout editor, reminders (pre-order moved to Phase 5) | Conflict tests incl. **concurrent** double-booking attempts |
 | 5 | **Walk-ins and QR ordering** | Seat walk-in, table statuses, QR generation/rotation, table ordering, staff order-on-behalf, waitlist | Session uniqueness, QR token scope |
 | 6 | **Reports and SEO polish** | Dashboard KPIs, sales/items/peak-hours/prep-time reports, CSV, blog, sitemap, JSON-LD audit, Lighthouse/CWV pass, a11y audit | Lighthouse CI budgets, axe checks |
 
