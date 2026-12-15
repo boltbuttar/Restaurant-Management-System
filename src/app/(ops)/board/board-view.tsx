@@ -1,13 +1,14 @@
 "use client";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { BackToAdmin } from "@/components/ops/back-to-admin";
 import { LiveDot } from "@/components/ops/live-dot";
 import { useLive } from "@/components/ops/use-live";
 import type { PickupBoard } from "@/domain/kitchen";
 import { getBrowserClient } from "@/lib/supabase/browser";
 
 /** Counter TV: numbers slide from Preparing to Ready and pulse once. */
-export function BoardView({ initial, locationId, name }: { initial: PickupBoard; locationId: string; name: string }) {
+export function BoardView({ initial, locationId, name, staff }: { initial: PickupBoard; locationId: string; name: string; staff: boolean }) {
   const [board, setBoard] = useState(initial);
   const root = useRef<HTMLDivElement>(null);
 
@@ -33,7 +34,10 @@ export function BoardView({ initial, locationId, name }: { initial: PickupBoard;
     <div ref={root} className="flex min-h-dvh flex-col bg-char text-bone">
       <header className="flex items-center justify-between px-8 py-5">
         <h1 className="font-display text-4xl">{name}</h1>
-        <LiveDot live={live} />
+        <div className="flex items-center gap-6">
+          <LiveDot live={live} />
+          {staff && <BackToAdmin />}
+        </div>
       </header>
       <main id="main" className="grid flex-1 grid-cols-2">
         <Column title="Preparing" numbers={board.preparing} />

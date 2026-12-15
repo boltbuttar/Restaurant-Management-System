@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { WakeLock } from "@/components/ops/wake-lock";
 import type { PickupBoard } from "@/domain/kitchen";
 import { createPublicClient } from "@/lib/supabase/public";
+import { getStaff } from "@/server/auth";
 import { getPublicMenu } from "@/server/public-menu";
 import { BoardView } from "./board-view";
 
@@ -25,7 +26,11 @@ async function Board() {
   await connection(); // always current
   const menu = await getPublicMenu();
   if (!menu) return <p className="flex min-h-dvh items-center justify-center bg-char text-bone">The board isn&apos;t connected to its database yet.</p>;
-  const { data, error } = await createPublicClient().rpc("get_pickup_board", { p_location: menu.location.id });
+  const [{ data, error }, staff] = await Promise.all([
+    createPublicClient().rpc("get_pickup_board", { p_location: menu.location.id }),
+    // Only to offer signed-in staff a way back; the board itself needs no sign-in.
+    getStaff().catch(() => null),
+  ]);
   if (error) throw error;
-  return <BoardView initial={data as unknown as PickupBoard} locationId={menu.location.id} name={menu.location.name} />;
+  return <BoardView initial={data as unknown as PickupBoard} locationId={menu.location.id} name={menu.location.name} staff={staff !== null} />;
 }

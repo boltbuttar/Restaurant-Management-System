@@ -4,8 +4,8 @@
  * hover-only controls. New tickets chime until someone accepts them.
  */
 import { Bell, BellOff, Check, Maximize, RotateCcw } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { BackToAdmin } from "@/components/ops/back-to-admin";
 import { LiveDot } from "@/components/ops/live-dot";
 import { useLive } from "@/components/ops/use-live";
 import { cn } from "@/components/ui";
@@ -62,6 +62,7 @@ export function KitchenScreen({ initial, locationId, role, settings }: { initial
   return (
     <div className="flex min-h-dvh flex-col bg-char text-bone">
       <header className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-bone/15 px-5 py-3">
+        <BackToAdmin />
         <h1 className="font-display text-2xl">Kitchen</h1>
         <LiveDot live={live && !stale} />
         <div role="group" aria-label="Station" className="flex flex-wrap gap-2">
@@ -80,7 +81,6 @@ export function KitchenScreen({ initial, locationId, role, settings }: { initial
           <button type="button" onClick={() => document.documentElement.requestFullscreen?.()} aria-label="Full screen" className="flex size-12 items-center justify-center rounded-full border border-bone/25">
             <Maximize className="size-5" aria-hidden />
           </button>
-          <Link href="/admin/orders" className="inline-flex h-12 items-center rounded-full border border-bone/25 px-5">Admin</Link>
         </div>
       </header>
 

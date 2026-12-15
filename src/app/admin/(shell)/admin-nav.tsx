@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/components/ui";
+import { MANAGER_ROLES, MENU_ROLES } from "@/domain/access";
 import { FRONT_ROLES } from "@/domain/reservation-state";
 import { getBrowserClient } from "@/lib/supabase/browser";
 import type { StaffRole } from "@/types/rows";
@@ -17,12 +18,12 @@ const NAV: NavItem[] = [
   { href: "/admin/floor", label: "Floor", icon: Armchair, roles: FRONT_ROLES },
   { href: "/kitchen", label: "Kitchen screen", icon: ChefHat },
   { href: "/board", label: "Pickup board", icon: MonitorCheck },
-  { href: "/admin/menu", label: "Menu", icon: UtensilsCrossed },
+  { href: "/admin/menu", label: "Menu", icon: UtensilsCrossed, roles: MENU_ROLES },
   { href: "/admin/customers", label: "Customers", icon: Contact, roles: FRONT_ROLES },
-  { href: "/admin/reports", label: "Reports", icon: ChartColumn, roles: ["owner", "manager"] },
-  { href: "/admin/website", label: "Website", icon: Globe, roles: ["owner", "manager"] },
-  { href: "/admin/staff", label: "Staff", icon: Users, roles: ["owner", "manager"] },
-  { href: "/admin/settings", label: "Settings", icon: Settings, roles: ["owner", "manager"] },
+  { href: "/admin/reports", label: "Reports", icon: ChartColumn, roles: MANAGER_ROLES },
+  { href: "/admin/website", label: "Website", icon: Globe, roles: MANAGER_ROLES },
+  { href: "/admin/staff", label: "Staff", icon: Users, roles: MANAGER_ROLES },
+  { href: "/admin/settings", label: "Settings", icon: Settings, roles: MANAGER_ROLES },
 ];
 
 const ROLE_LABEL: Record<StaffRole, string> = {

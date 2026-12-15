@@ -7,6 +7,7 @@ import { Card, PageHeader } from "@/components/ui";
 import { addDays } from "@/domain/availability";
 import { formatCents } from "@/domain/money";
 import { averageOrder } from "@/domain/report";
+import { MENU_ROLES } from "@/domain/access";
 import { FRONT_ROLES } from "@/domain/reservation-state";
 import { can, requireStaff } from "@/server/auth";
 import { getItemList, getModifierGroups } from "@/server/queries/menu";
@@ -21,6 +22,7 @@ async function OverviewPage({ searchParams }: PageProps<"/admin">) {
   const staff = await requireStaff();
   const { today, timeZone } = await getToday(staff.locationId);
   const front = FRONT_ROLES.includes(staff.role);
+  const menu = MENU_ROLES.includes(staff.role);
   const manages = can.viewReports(staff);
   const before = addDays(today, -1);
   const [{ denied }, items, groups, active, report, yesterday, booked, pending] = await Promise.all([
@@ -57,7 +59,7 @@ async function OverviewPage({ searchParams }: PageProps<"/admin">) {
         )}
         <Stat label="Active orders" value={active.total} href="/admin/orders" note="Not handed over yet" />
         {bookings && <Stat label="Reservations today" value={bookings.length} href="/admin/reservations" note={`${covers} guest${covers === 1 ? "" : "s"}`} />}
-        {!report && <Stat label="Sold out" value={soldOut.length} href="/admin/menu" tone={soldOut.length ? "warn" : undefined} note={`of ${items.length} menu items`} />}
+        {!report && <Stat label="Sold out" value={soldOut.length} href={menu ? "/admin/menu" : undefined} tone={soldOut.length ? "warn" : undefined} note={`of ${items.length} menu items`} />}
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
@@ -75,7 +77,7 @@ async function OverviewPage({ searchParams }: PageProps<"/admin">) {
                 <li><Link href="/admin/reservations" className="text-ember underline-offset-4 hover:underline">{pending.length} reservation request{pending.length === 1 ? "" : "s"}</Link> waiting for approval</li>
               )}
               {soldOut.length > 0 && (
-                <li><Link href="/admin/menu" className="text-ember underline-offset-4 hover:underline">{soldOut.length} sold out</Link>: {soldOut.slice(0, 6).map((i) => i.name).join(", ")}{soldOut.length > 6 && "…"}</li>
+                <li>{menu ? <Link href="/admin/menu" className="text-ember underline-offset-4 hover:underline">{soldOut.length} sold out</Link> : `${soldOut.length} sold out`}: {soldOut.slice(0, 6).map((i) => i.name).join(", ")}{soldOut.length > 6 && "…"}</li>
               )}
             </ul>
           )}
