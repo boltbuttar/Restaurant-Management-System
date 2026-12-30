@@ -107,6 +107,15 @@ footer{background:#2e2c1f;color:#fff8ee}footer h2{max-width:18ch}footer p{margin
 @media(max-width:600px){#stage,#acc,.list,.pane .cap{grid-template-columns:minmax(0,1fr)}#stage{gap:18px}.ph{padding:14px 16px}.ph img{display:none}.tv strong{font-size:44px;margin-top:4px}#map{gap:12px;padding:16px}#map button{font-size:13px}.bar0 nav{gap:0 20px}.shots .phone{width:30%;border-width:5px;border-radius:20px}.shots .phone img{border-radius:15px}.pane .two .phone{border-width:5px;border-radius:22px}.pane .two .phone img{border-radius:17px}}
 @media(prefers-reduced-motion:no-preference){.trk i{transition:background .4s}html{scroll-behavior:smooth}}
 </style>
+<script>
+/* Google Analytics: live site only, loaded after the page, no advertising cookies */
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}
+if(location.hostname==='boltbuttar.github.io'){
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'});
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',region:['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']});
+gtag('js',new Date());
+addEventListener('load',()=>setTimeout(()=>{const g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtm.js?id=GTM-P55H2G86';document.head.append(g)},1500))}
+</script>
 </head>
 <body>
 <header id="top" class="band">
@@ -199,7 +208,7 @@ footer{background:#2e2c1f;color:#fff8ee}footer h2{max-width:18ch}footer p{margin
 <details><summary>What if the internet goes down?</summary><p>The screens need a connection to update. Keep a paper pad for emergencies, as you would with any online system.</p></details>
 </div></div></section>
 </main>
-<footer class="band"><div class="in"><h2>See it with your own menu</h2><p>Reply to the person who sent you this page and ask for a walkthrough.</p><p style="margin-top:28px;font-size:15px;color:#d8d2bd">All guests, orders and sales shown on this page are made up.</p></div></footer>
+<footer class="band"><div class="in"><h2>See it with your own menu</h2><p>Reply to the person who sent you this page and ask for a walkthrough.</p><p style="margin-top:28px;font-size:15px;color:#d8d2bd">All guests, orders and sales shown on this page are made up. We use Google Analytics to count visits, without advertising cookies. <a style="color:inherit" href="https://policies.google.com/technologies/partner-sites" rel="noopener">How Google uses this data</a>.</p></div></footer>
 
 <script>
 {
@@ -219,7 +228,7 @@ function drawOrder(){const s=S.st;
  const live=s>0&&s<5,c=s===3?1:s===4?2:0;
  $('kds').innerHTML=`<div class="cols">${['New','Preparing','Ready'].map((x,i)=>`<span class="${live&&i===c?'on':''}">${x}</span>`).join('')}</div>`+(live?'<div class="tick"><div class="bar"><b class="n">#12</b><span>ASAP, Maya</span></div><p>1× Pappardelle al Ragù</p></div>':`<p class="none" style="max-width:none">${s?'All clear':'Waiting for orders'}</p>`);
  const b=(t,on)=>`<div><span>${t}</span><strong class="n">${on?'12':'&nbsp;'}</strong></div>`;$('tv').innerHTML=b('Preparing',s===3)+b('Ready',s===4)}
-$('acts').onclick=e=>{if(!e.target.closest('button'))return;S.st=(S.st+1)%6;drawOrder();$('acts').firstChild.focus({preventScroll:true})};
+$('acts').onclick=e=>{if(!e.target.closest('button'))return;S.st=(S.st+1)%6;drawOrder();if(S.st===5)gtag('event','sample_order_complete');$('acts').firstChild.focus({preventScroll:true})};
 
 /* tour */
 const drawTour=()=>{for(let i=0;i<9;i++){const b=$('t'+i),on=i===S.tab;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('p'+i).hidden=!on}};
