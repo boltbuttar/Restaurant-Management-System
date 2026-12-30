@@ -32,6 +32,9 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: 'camera=(), microphone=(), geolocation=(), payment=(self "https://js.stripe.com")' },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+  // Demo sites only: keeps a made-up restaurant out of search results.
+  // robots.txt must keep allowing the pages, or search engines never see this.
+  ...(process.env.HIDE_FROM_SEARCH === "true" ? [{ key: "X-Robots-Tag", value: "noindex" }] : []),
   // Browsers ignore this over plain http (localhost).
   ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]),
 ];
